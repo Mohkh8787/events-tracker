@@ -1,0 +1,2428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MT Events Tracking Platform</title>
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#f5f6fa; --panel:#ffffff; --ink:#1c2333; --sub:#6b7280; --line:#e5e7eb;
+    --accent:#2563eb; --accent-soft:#dbeafe;
+    --green:#059669; --green-soft:#d1fae5;
+    --blue:#2563eb; --blue-soft:#dbeafe;
+    --gray:#6b7280; --gray-soft:#f1f5f9;
+    --red:#dc2626; --red-soft:#fee2e2;
+    --amber:#d97706; --amber-soft:#fef3c7;
+    --purple:#7c3aed; --purple-soft:#ede9fe;
+    --teal:#0d9488; --teal-soft:#ccfbf1;
+    --dark:#374151; --dark-soft:#e5e7eb;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+  .wrap{max-width:1400px;margin:0 auto;padding:24px 20px 60px;}
+  header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:20px;}
+  h1{font-size:22px;margin:0 0 4px;font-weight:700;}
+  .updated{font-size:12px;color:var(--sub);}
+  .editable-title{cursor:text;display:inline-block;border-radius:6px;padding:2px 6px;margin:-2px -6px 2px;}
+  .editable-title:hover{background:var(--accent-soft);}
+  .editable-title input{font-size:22px;font-weight:700;font-family:inherit;color:inherit;border:none;outline:2px solid var(--accent);border-radius:6px;padding:0 4px;background:#fff;width:360px;max-width:60vw;}
+
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;align-items:flex-start;}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:grab;transition:box-shadow .15s;resize:both;overflow:auto;box-sizing:border-box;width:150px;height:74px;min-width:110px;min-height:60px;max-width:420px;max-height:260px;position:relative;}
+  .stat:active{cursor:grabbing;}
+  .stat:hover{box-shadow:0 2px 10px rgba(0,0,0,.06);}
+  .stat.active{outline:2px solid var(--accent);}
+  .stat.drag-over{outline:2px dashed var(--accent);outline-offset:2px;}
+  .stat.dragging{opacity:.4;}
+  .stat .num{font-size:22px;font-weight:700;line-height:1.1;}
+  .stat .lbl{font-size:11.5px;color:var(--sub);margin-top:3px;text-transform:uppercase;letter-spacing:.03em;}
+  .stat .stat-x{position:absolute;top:3px;right:5px;width:18px;height:18px;line-height:16px;text-align:center;border:none;background:transparent;color:var(--sub);font-size:15px;border-radius:50%;cursor:pointer;opacity:0;padding:0;}
+  .stat:hover .stat-x{opacity:1;}
+  .stat .stat-x:hover{background:var(--gray-soft);color:var(--ink);}
+  .hdr-right{display:flex;align-items:center;gap:12px;}
+  .stat-menu-wrap{position:relative;}
+  .undo-btn{width:36px;height:36px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:19px;line-height:1;color:var(--ink);cursor:pointer;}
+  .undo-btn:hover:not(:disabled){background:var(--gray-soft);}
+  .undo-btn:disabled{opacity:.35;cursor:default;}
+  .hdr-right{gap:8px !important;}
+  .stat-menu-btn{width:36px;height:36px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:18px;line-height:1;color:var(--ink);cursor:pointer;}
+  .stat-menu-btn:hover{background:var(--gray-soft);}
+  .stat-pop{position:absolute;top:calc(100% + 6px);right:0;min-width:220px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;z-index:1500;}
+  .stat-pop[hidden]{display:none;}
+  .pv-card.pv-finished{opacity:.72;}
+  .pv-card.pv-finished:hover,.pv-card.pv-finished:focus-within{opacity:1;}
+  .cal-d.untyped{background:#fff !important;outline:1px solid var(--line);outline-offset:-1px;}
+  .cal-ch.untyped{background:#fff;border:1px solid var(--line);}
+  .cal-d.cx{background:none !important;text-decoration:line-through;color:#9ca3af;}
+  .cal-ch.canceled{background:none;text-decoration:line-through;color:#9ca3af;}
+  #actionsBox{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;margin-bottom:4px;}
+  #actionsBox[hidden]{display:none;}
+  #actionsBox .toolBtn{display:block;width:100%;text-align:start;border:none;background:transparent;padding:8px 10px;border-radius:6px;font-weight:500;}
+  #actionsBox .toolBtn:hover{background:var(--gray-soft);}
+  #actionsBox .toolBtn.primary{background:var(--accent-soft);color:var(--accent);}
+  #actionsBox hr{border:none;border-top:1px solid var(--line);margin:4px 2px;}
+  .stat-pop{min-width:230px;}
+  .stat-pop .stat-item{display:flex;justify-content:space-between;align-items:center;width:100%;border:none;background:transparent;padding:9px 10px;border-radius:6px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;text-align:start;}
+  .stat-pop .stat-item:hover{background:var(--gray-soft);}
+  .stat-pop .stat-arrow{color:var(--sub);font-size:12px;}
+  #statSub{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;}
+  #statSub[hidden]{display:none;}
+  .stat-pop .stat-pop-title{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub);padding:6px 10px 4px;}
+  .stat-pop label{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13.5px;}
+  .stat-pop label:hover{background:var(--gray-soft);}
+  .stat-pop hr{border:none;border-top:1px solid var(--line);margin:4px 2px;}
+  .stat-pop .stat-reset{display:block;width:100%;text-align:start;border:none;background:transparent;padding:7px 10px;border-radius:6px;color:var(--accent);cursor:pointer;font-size:13px;}
+  .stat .resize-hint{position:absolute;bottom:2px;right:3px;font-size:9px;color:var(--line);pointer-events:none;}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .controls input[type=text]{flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;}
+  .controls select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;background:#fff;color:var(--ink);}
+  .controls .views{display:flex;gap:4px;background:var(--gray-soft);padding:3px;border-radius:8px;margin-inline-start:auto;}
+  .controls .views button{border:none;background:transparent;padding:7px 14px;border-radius:6px;font-size:13px;cursor:pointer;color:var(--sub);font-weight:600;}
+  .controls .views button.active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);}
+  .clearBtn{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;cursor:pointer;color:var(--sub);}
+  .clearBtn:hover{background:var(--gray-soft);}
+
+  .count-line{font-size:12.5px;color:var(--sub);margin:10px 2px 0;}
+
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);}
+  .toolBtn{padding:7px 13px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink);}
+  .toolBtn:hover{background:var(--gray-soft);}
+  .toolBtn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .toolBtn.primary:hover{background:#1d4ed8;}
+  .toolBtn.danger{color:var(--red);}
+  .toolBtn.danger:hover{background:var(--red-soft);}
+  .edit-hint{font-size:12px;color:var(--sub);margin-inline-start:auto;}
+
+  td.editable{cursor:text;position:relative;}
+  td.editable:hover{background:var(--accent-soft);}
+  td.editable.editing{background:#fff;box-shadow:inset 0 0 0 2px var(--accent);}
+  .cell-text.placeholder{color:#9ca3af;font-style:italic;}
+  .cell-input{width:100%;border:none;outline:none;font:inherit;color:inherit;background:transparent;padding:0;resize:vertical;}
+  textarea.cell-input{min-height:44px;}
+  .actions-cell{width:100px;text-align:center;white-space:nowrap;}
+  .delBtn{border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:15px;line-height:1;padding:4px 6px;border-radius:6px;}
+  .delBtn:hover{background:var(--red-soft);color:var(--red);}
+  .insertBtn{border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:14px;font-weight:700;line-height:1;padding:4px 6px;border-radius:6px;}
+  .insertBtn:hover{background:var(--accent-soft);color:var(--accent);}
+  .hideBtn{border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:10.5px;font-weight:600;line-height:1;padding:5px 5px;border-radius:6px;white-space:nowrap;}
+  .hideBtn:hover{background:var(--gray-soft);color:var(--ink);}
+  tr.is-hidden-row{opacity:.5;}
+  tr.is-hidden-row td{background:var(--gray-soft);}
+  .col-del{color:var(--sub);cursor:pointer;margin-inline-start:6px;font-size:13px;}
+  .col-del:hover{color:var(--red);}
+  .col-hide{color:var(--sub);cursor:pointer;margin-inline-start:6px;font-size:12px;}
+  .col-hide:hover{color:var(--accent);}
+  input[type=date].cell-input{color:inherit;}
+
+  .col-manage-row{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:13.5px;border-bottom:1px solid var(--line);}
+  .col-manage-row:last-child{border-bottom:none;}
+  .col-manage-row input[type=checkbox]{margin:0;}
+
+  /* Select popover (owner / status / custom dropdown editing) */
+  .select-pop{position:fixed;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:10px;width:230px;max-height:280px;display:flex;flex-direction:column;z-index:1000;}
+  .sp-options{overflow-y:auto;max-height:180px;margin-bottom:8px;}
+  .sp-opt{display:flex;align-items:center;gap:8px;padding:5px 4px;border-radius:6px;font-size:13px;cursor:pointer;}
+  .sp-opt:hover{background:var(--gray-soft);}
+  .sp-opt input{margin:0;}
+  .sp-empty{font-size:12px;color:var(--sub);padding:6px 4px;}
+  .sp-add{display:flex;gap:6px;border-top:1px solid var(--line);padding-top:8px;}
+  .sp-add-input{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;}
+  .sp-add-btn{padding:6px 10px;border:none;border-radius:6px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer;}
+  .sp-add-btn:hover{background:#1d4ed8;}
+
+  /* Modal (Manage Lists / Add Column) */
+  .modal-overlay{position:fixed;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center;z-index:2000;padding:20px;}
+  .modal-box{background:#fff;border-radius:12px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line);}
+  .modal-head h2{font-size:16px;margin:0;}
+  .modal-close{border:none;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:var(--sub);padding:4px 8px;border-radius:6px;}
+  .modal-close:hover{background:var(--gray-soft);}
+  .modal-body{padding:16px 18px;}
+
+  .ml-list{margin-bottom:18px;padding-bottom:16px;border-bottom:1px dashed var(--line);}
+  .ml-list:last-of-type{border-bottom:none;}
+  .ml-list-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13.5px;}
+  .ml-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+  .ml-chip{display:inline-flex;align-items:center;gap:5px;background:var(--gray-soft);color:var(--dark);padding:3px 6px 3px 10px;border-radius:20px;font-size:12px;}
+  .ml-chip-x{border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:13px;line-height:1;padding:2px 4px;border-radius:50%;}
+  .ml-chip-x:hover{background:var(--red-soft);color:var(--red);}
+  .ml-add{display:flex;gap:6px;}
+  .ml-add-input{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;}
+  .ml-newlist{display:flex;gap:6px;margin-top:6px;}
+  .ml-newlist input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;}
+
+  .ac-field{display:block;margin-bottom:12px;font-size:13px;}
+  .ac-field span{display:block;margin-bottom:4px;color:var(--sub);font-size:12px;text-transform:uppercase;letter-spacing:.03em;}
+  .ac-field input[type=text], .ac-field select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13.5px;background:#fff;}
+  .ac-check{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;}
+
+  .oc-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);}
+  .oc-row:last-child{border-bottom:none;}
+  .oc-row .owner-chip{flex:1;min-width:0;}
+  .oc-picker{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;cursor:pointer;background:none;}
+  .oc-picker::-webkit-color-swatch-wrapper{padding:2px;}
+  .oc-picker::-webkit-color-swatch{border:none;border-radius:4px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  #dataTable{table-layout:fixed;}
+  #dataTable td, #dataTable th{overflow-wrap:anywhere;}
+  thead th{position:relative;text-align:start;padding:10px 16px 10px 10px;border-bottom:2px solid var(--line);color:var(--sub);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;user-select:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  thead th:hover{color:var(--ink);}
+  thead th.sorted::after{content:' ▾';}
+  thead th.sorted-asc::after{content:' ▴';}
+  .col-resizer{position:absolute;top:0;right:0;width:8px;height:100%;cursor:col-resize;z-index:2;}
+  .col-resizer:hover, .col-resizer.resizing{background:var(--accent-soft);}
+  tbody td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tbody tr:hover{background:#fafbff;}
+  .proj{font-weight:600;font-size:12.5px;color:var(--accent);}
+  .task-cell{font-weight:600;}
+  .owner-chip{display:inline-block;background:var(--gray-soft);color:var(--dark);padding:2px 8px;border-radius:20px;font-size:11.5px;margin:1px 2px 1px 0;}
+  .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;margin:1px 3px 1px 0;white-space:nowrap;}
+  .b-completed{background:var(--green-soft);color:var(--green);}
+  .b-wip{background:var(--blue-soft);color:var(--blue);}
+  .b-notstarted{background:var(--gray-soft);color:var(--gray);}
+  .b-stuck, .b-blocked{background:var(--red-soft);color:var(--red);}
+  .b-forapproval{background:var(--amber-soft);color:var(--amber);}
+  .b-followup{background:var(--purple-soft);color:var(--purple);}
+  .b-canceled{background:var(--dark-soft);color:var(--dark);}
+  .b-approved{background:var(--teal-soft);color:var(--teal);}
+  .b-none{background:var(--gray-soft);color:var(--sub);}
+  .due{font-variant-numeric:tabular-nums;font-size:12.5px;}
+  .due.overdue{color:var(--red);font-weight:700;}
+  .due.soon{color:var(--amber);font-weight:700;}
+  .muted{color:var(--sub);}
+  .notes-cell{font-size:12.5px;color:var(--dark);}
+  .next-cell{font-size:12.5px;color:var(--sub);font-style:italic;}
+  [dir="auto"]{unicode-bidi:plumbing;}
+
+  /* Kanban */
+  .kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;}
+  .kcol{flex:0 0 260px;background:var(--gray-soft);border-radius:10px;padding:10px;max-height:75vh;overflow-y:auto;}
+  .kcol h3{font-size:12.5px;margin:2px 4px 10px;display:flex;justify-content:space-between;align-items:center;}
+  .kcard{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;font-size:12.5px;}
+  .kcard .kproj{font-size:10.5px;color:var(--accent);font-weight:700;text-transform:uppercase;margin-bottom:3px;}
+  .kcard .ktask{font-weight:600;margin-bottom:4px;}
+  .kcard .kmeta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--sub);margin-top:6px;}
+
+  /* Project view */
+  .proj-group{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden;}
+  .proj-head{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;}
+  .proj-head:hover{background:#fafbff;}
+  .proj-head .pname{font-weight:700;font-size:14px;flex:1;}
+  .proj-head .pbar-wrap{width:140px;height:7px;background:var(--gray-soft);border-radius:10px;overflow:hidden;}
+  .proj-head .pbar{height:100%;background:var(--green);}
+  .proj-head .pcount{font-size:11.5px;color:var(--sub);white-space:nowrap;}
+  .proj-body{border-top:1px solid var(--line);}
+  .proj-body table{margin:0;}
+  .caret{transition:transform .15s;color:var(--sub);font-size:12px;}
+  .proj-group.collapsed .proj-body{display:none;}
+  .proj-group.collapsed .caret{transform:rotate(-90deg);}
+
+  /* Upcoming (due within 5 days) */
+  #upcomingPanel .upcoming-head{display:flex;align-items:center;gap:10px;cursor:pointer;}
+  #upcomingPanel .upcoming-head h2{font-size:14px;margin:0;flex:0 0 auto;}
+  #upcomingPanel .upcoming-count{font-size:12px;color:var(--sub);margin-inline-start:auto;}
+  #upcomingPanel .upcoming-body{margin-top:10px;}
+  #upcomingPanel.collapsed .upcoming-body{display:none;}
+  #upcomingPanel.collapsed .caret{transform:rotate(-90deg);}
+  .upcoming-item{display:flex;align-items:center;gap:12px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px;border-radius:8px;}
+  .upcoming-item:last-child{border-bottom:none;}
+  .upcoming-item:hover{background:var(--accent-soft);}
+  .up-due{flex:0 0 78px;font-weight:700;font-size:12px;color:var(--amber);}
+  .up-due.up-urgent{color:var(--red);}
+  .up-proj{flex:0 0 150px;color:var(--accent);font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .up-task{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .up-owners, .up-status{flex:0 0 auto;white-space:nowrap;}
+  tr.flash-highlight{animation:flashRow 1.4s ease;}
+  @keyframes flashRow{0%{background:var(--accent-soft);}100%{background:transparent;}}
+
+  /* Workload by owner */
+  #workloadPanel .wl-head{display:flex;align-items:center;gap:10px;cursor:pointer;}
+  #workloadPanel .wl-head h2{font-size:14px;margin:0;flex:0 0 auto;}
+  #workloadPanel .wl-sub{font-size:12px;color:var(--sub);margin-inline-start:auto;}
+  #workloadPanel .wl-body{margin-top:12px;}
+  #workloadPanel.collapsed .wl-body{display:none;}
+  #workloadPanel.collapsed .caret{transform:rotate(-90deg);}
+  .wl-row{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:8px;font-size:13px;}
+  .wl-row[data-owner]{cursor:pointer;}
+  .wl-row[data-owner]:hover{background:var(--accent-soft);}
+  .wl-row.active{outline:2px solid var(--accent);}
+  .wl-name{flex:0 0 120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;}
+  .wl-track{flex:1;height:14px;background:var(--gray-soft);border-radius:8px;overflow:hidden;display:flex;}
+  .wl-track span{display:block;height:100%;}
+  .wl-track .wl-fill{display:flex;background:#d1d5db;border-radius:8px;overflow:hidden;}
+  .wl-seg-done{background:#86efac;}
+  .wl-seg-over{background:#fca5a5;}
+  .wl-done-txt{color:var(--green);font-weight:700;}
+  .wl-key{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px;}
+  .wl-num{flex:0 0 230px;font-size:12px;color:var(--sub);text-align:end;white-space:nowrap;}
+  .wl-num b{color:var(--ink);}
+  .wl-num .wl-over-txt{color:var(--red);font-weight:700;}
+  .wl-legend{font-size:11.5px;color:var(--sub);margin-top:8px;}
+
+  /* Calendar view */
+  .cal-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .cal-top .cal-title{font-weight:700;font-size:16px;min-width:150px;}
+  .cal-top .cal-key{margin-inline-start:auto;font-size:12px;color:var(--sub);display:flex;gap:12px;flex-wrap:wrap;}
+  .cal-k{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px;}
+  .cal-year{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:18px;}
+  .cal-mo{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;}
+  .cal-mo.cur{outline:2px solid var(--accent);}
+  .cal-mo h3{font-size:13px;margin:0 0 6px;cursor:pointer;}
+  .cal-mo h3:hover{text-decoration:underline;}
+  .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:11px;}
+  .cal-g .cal-h{color:#9ca3af;padding:2px 0;}
+  .cal-d{position:relative;height:24px;line-height:24px;border-radius:5px;color:var(--sub);}
+  .cal-d.t{color:#1f2937;font-weight:600;}
+  .cal-d.today, .cal-c.today{box-shadow:inset 0 0 0 1.5px var(--ink);}
+  .cal-b{position:absolute;top:-6px;right:-4px;min-width:15px;height:15px;line-height:15px;border-radius:8px;background:var(--ink);color:#fff;font-size:11px;font-weight:600;padding:0 3px;}
+  .cal-mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+  .cal-mh{font-size:11px;color:#9ca3af;text-align:center;}
+  .cal-c{min-height:96px;border:1px solid var(--line);border-radius:8px;padding:4px;background:#fff;overflow:hidden;}
+  .cal-c .cal-n{font-size:11px;color:var(--sub);margin-bottom:2px;}
+  .cal-ch{font-size:11px;line-height:1.3;padding:2px 4px;border-radius:4px;margin-bottom:2px;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
+  .cal-ch:hover{filter:brightness(.95);outline:1px solid var(--line);}
+  .cal-more{font-size:11px;color:var(--accent);cursor:pointer;}
+  .cal-empty{text-align:center;color:var(--sub);padding:14px;font-size:13px;}
+  /* Projects view */
+  .pv-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .pv-key{margin-inline-start:auto;font-size:12px;color:var(--sub);}
+  #projectsView{overflow-x:auto;}
+  .pv-colhead, .pv-head{display:grid;grid-template-columns:var(--pv-cols, 18px 150px 220px 110px 140px 130px minmax(150px,1fr));gap:10px;align-items:center;}
+  .pv-hc{position:relative;}
+  .pv-rs{position:absolute;right:-7px;top:-4px;bottom:-4px;width:10px;cursor:col-resize;z-index:2;}
+  .pv-rs:hover, .pv-rs.resizing{background:var(--accent-soft);}
+  .pv-colhead{padding:0 12px 6px;font-size:11px;color:#9ca3af;}
+  .pv-card{border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px;overflow:hidden;}
+  .pv-head{padding:10px 12px;cursor:pointer;}
+  .pv-head:hover{background:#fafbff;}
+  .pv-head input, .pv-head select{height:30px;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:0 8px;background:#fff;color:var(--ink);font-family:inherit;min-width:0;width:100%;}
+  .pv-head input.pv-derived, .pv-head select.pv-derived{color:#9ca3af;}
+  .pv-head input.pv-name{text-align:center;font-weight:700;font-size:14px;border-color:transparent;background:transparent;}
+  .pv-head input.pv-name:hover, .pv-head input.pv-name:focus{border-color:var(--line);background:#fff;}
+  .pv-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:#d1d5db;}
+  .pv-cap{font-size:11px;color:var(--sub);margin-top:3px;}
+  .pv-body{border-top:1px solid var(--line);padding:6px 12px 12px;}
+  .pv-body table.pv-tt{table-layout:fixed;}
+  .pv-tt td, .pv-tt th{overflow-wrap:anywhere;}
+  .pv-body thead th{cursor:default;padding:6px 16px 6px 10px;}
+  .pv-card.collapsed .pv-body{display:none;}
+  .pv-card.collapsed .caret{transform:rotate(-90deg);}
+  /* Actions dropdown */
+  .menu-wrap{position:relative;display:inline-block;}
+  .menu-pop{position:absolute;top:calc(100% + 6px);left:0;min-width:210px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;z-index:1500;}
+  .menu-pop[hidden]{display:none;}
+  .menu-pop .toolBtn{display:block;width:100%;text-align:start;border:none;background:transparent;padding:8px 10px;border-radius:6px;font-weight:500;}
+  .menu-pop .toolBtn:hover{background:var(--gray-soft);}
+  .menu-pop .toolBtn.primary{background:var(--accent-soft);color:var(--accent);}
+  .menu-pop hr{border:none;border-top:1px solid var(--line);margin:4px 2px;}
+  footer{text-align:center;color:var(--sub);font-size:12px;margin-top:24px;}
+  @media (max-width: 1000px){ .stat{width:calc(33.33% - 8px);} }
+</style>
+</head>
+<body>
+<div id="accessGate" style="position:fixed;inset:0;background:#f5f6fa;z-index:9999;display:flex;align-items:center;justify-content:center;">
+  <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:28px 26px;width:280px;box-shadow:0 20px 50px rgba(0,0,0,.15);text-align:center;">
+    <div style="font-weight:700;font-size:15px;margin-bottom:4px;">MT Events Tracker</div>
+    <div style="font-size:12.5px;color:#6b7280;margin-bottom:16px;">Enter the team access code to continue</div>
+    <input type="password" id="gateInput" placeholder="Access code" style="width:100%;padding:9px 10px;border:1px solid #e5e7eb;border-radius:8px;font-size:13.5px;margin-bottom:8px;box-sizing:border-box;">
+    <div id="gateError" style="color:#dc2626;font-size:12px;margin-bottom:8px;display:none;">Incorrect code, try again.</div>
+    <button id="gateSubmit" style="width:100%;padding:9px 10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;">Enter</button>
+  </div>
+</div>
+<script>
+(function(){
+  var CODE = "MTEvents2026";
+  var KEY = "mtEventsGateOK_v1";
+  var gate = document.getElementById('accessGate');
+  if(localStorage.getItem(KEY) === '1'){ gate.style.display = 'none'; return; }
+  var input = document.getElementById('gateInput');
+  var err = document.getElementById('gateError');
+  function tryUnlock(){
+    if(input.value === CODE){
+      localStorage.setItem(KEY, '1');
+      gate.style.display = 'none';
+    } else {
+      err.style.display = 'block';
+      input.select();
+    }
+  }
+  document.getElementById('gateSubmit').addEventListener('click', tryUnlock);
+  input.addEventListener('keydown', function(e){ if(e.key==='Enter') tryUnlock(); });
+  setTimeout(function(){ input.focus(); }, 50);
+})();
+</script>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="platformTitle" class="editable-title" title="Click to rename">MT Events Tracking Platform</h1>
+    </div>
+    <div class="hdr-right">
+      <div class="updated" id="updatedLine"></div>
+      <button class="undo-btn" id="undoBtn" type="button" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled>&#8630;</button>
+      <button class="undo-btn" id="redoBtn" type="button" title="Redo (Ctrl+Y / Ctrl/Cmd+Shift+Z)" aria-label="Redo" disabled>&#8631;</button>
+      <div class="stat-menu-wrap">
+        <button class="stat-menu-btn" id="statMenuBtn" type="button" title="Show / hide stats" aria-haspopup="true" aria-expanded="false" aria-label="Show or hide stats">&#9776;</button>
+        <div class="stat-pop" id="statPop" hidden><button class="stat-item" type="button" id="actionsItemBtn">Actions <span class="stat-arrow">&#9656;</span></button><div id="actionsBox" hidden>          <button class="toolBtn" id="addTaskBtn" type="button">+ Add Task</button>
+          <button class="toolBtn" id="addColumnBtn" type="button">+ Add Column</button>
+          <hr>
+          <button class="toolBtn" id="columnsBtn" type="button">Columns</button>
+          <button class="toolBtn" id="toggleHiddenBtn" type="button">Show Hidden Rows</button>
+          <hr>
+          <button class="toolBtn" id="manageListsBtn" type="button">Manage Lists</button>
+          <button class="toolBtn" id="ownerColorsBtn" type="button">Owner Colors</button>
+          <hr>
+          <button class="toolBtn" id="exportCsvBtn" type="button">Export CSV</button>
+          <button class="toolBtn" id="exportJsonBtn" type="button">Export JSON</button>
+        </div><button class="stat-item" type="button" id="workloadItemBtn">Workload by owner <span class="stat-arrow" id="wlTick"></span></button><button class="stat-item" type="button" id="kanbanItemBtn">Kanban <span class="stat-arrow" id="kbTick"></span></button><div id="statBox"></div></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="stats" id="statsRow"></div>
+
+  <div class="panel">
+    <div class="controls">
+      <input type="text" id="search" placeholder="Search tasks, projects, owners, notes...">
+      <select id="fProject"><option value="">All Projects</option></select>
+      <select id="fOwner"><option value="">All Owners</option></select>
+      <select id="fStatus" hidden style="display:none"><option value="">All Statuses</option></select>
+      <button class="clearBtn" id="clearFilters">Clear filters</button>
+      <div class="views">
+        <button data-view="projects" class="active">Projects</button>
+        <button data-view="completed">Completed</button>
+        <button data-view="calendar">Calendar</button>
+      </div>
+    </div>
+    <div class="count-line" id="countLine" style="display:none"></div>
+  </div>
+
+  <div class="panel" id="upcomingPanel">
+    <div class="upcoming-head" id="upcomingHead">
+      <span class="caret" id="upcomingCaret">&#9660;</span>
+      <h2>Upcoming &mdash; due within 5 days</h2>
+      <span class="upcoming-count" id="upcomingCount"></span>
+    </div>
+    <div class="upcoming-body" id="upcomingBody"></div>
+  </div>
+
+  <div class="panel" id="workloadPanel">
+    <div class="wl-head" id="workloadHead">
+      <span class="caret">&#9660;</span>
+      <h2>Workload by owner</h2>
+      <span class="wl-sub" id="workloadSub"></span>
+    </div>
+    <div class="wl-body" id="workloadBody"></div>
+  </div>
+
+  <div class="panel" id="tableView">
+    <div style="overflow-x:auto;">
+    <table id="dataTable">
+      <thead>
+        <tr id="theadRow"></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="panel" id="projectView" style="display:none;"></div>
+
+  <div class="panel" id="calendarView" style="display:none;"></div>
+
+  <div class="panel" id="projectsView" style="display:none;"></div>
+
+  <div id="kanbanView" style="display:none;">
+    <div class="kanban" id="kanbanCols"></div>
+  </div>
+
+  <footer>Started from the uploaded project sheet &mdash; every cell, list, and column is now yours to edit</footer>
+</div>
+
+<script>
+const RAW_DATA = [{"project": "SND", "task": "عقد الفعاليات", "owner": "Abdulaziz", "supervisor": null, "due": "2026-07-26", "status": "WIP", "notes": "متابعة", "next_step": null}, {"project": "SND", "task": "تخطيط الفعالية", "owner": "Saad", "supervisor": "Waleed", "due": "2026-07-14", "status": "Completed", "notes": "تمت الموافقة على خطة   الفعالية من ابو صالح وتم ارساله الى يوسف لبان ليتم ارساله الى لوكيل الخدمات المشتركة", "next_step": "المتابعه مع يوسف لبان"}, {"project": "SND", "task": "عرض تحضيري", "owner": "Saad", "supervisor": null, "due": "2026-07-29", "status": "Completed", "notes": null, "next_step": null}, {"project": "SND", "task": "تصميم للفعالية", "owner": "Ruba", "supervisor": null, "due": "2026-07-29", "status": "Completed", "notes": "تطوير التصاميم بالهوية الجديدة", "next_step": null}, {"project": "SND", "task": "تسعيرة للفعالية", "owner": "Saad", "supervisor": null, "due": null, "status": "WIP", "notes": null, "next_step": null}, {"project": "SND Film", "task": "فلم اليوم الوطني", "owner": "Abdulaziz", "supervisor": null, "due": "2026-09-21", "status": "WIP", "notes": null, "next_step": null}, {"project": "SND Film", "task": "عمل الفلم داخليا بالوزارة", "owner": "Muhannad", "supervisor": null, "due": "2026-07-29", "status": "For approval", "notes": "العمل على فكرة الفلم", "next_step": "الخميس يرسل الى ابو هشام - نصر"}, {"project": "SND Film", "task": "مقابلة الشركات", "owner": "Saad", "supervisor": "Abdulaziz", "due": "2026-07-02", "status": "WIP", "notes": null, "next_step": null}, {"project": "SND Film", "task": "شركة نووب", "owner": "Saad", "supervisor": null, "due": "2026-07-12", "status": "Canceled", "notes": "تم الاجتماع وارسال نطاق العمل", "next_step": "المتابعة لاستلام الخطة"}, {"project": "SND Film", "task": "شركة حبار", "owner": "Saad", "supervisor": null, "due": "2026-07-02", "status": "Canceled", "notes": "تم الاجتماع", "next_step": "المتابعة لارسال نطاق العمل"}, {"project": "SND Film", "task": "التعاون مع هيوماين", "owner": "Badeea", "supervisor": null, "due": "2026-07-29", "status": "Completed", "notes": "تم استلام خطة العمل", "next_step": "تقييم الخطة"}, {"project": "SND Film", "task": "شركة فوكس", "owner": "Saad", "supervisor": null, "due": "2026-07-12", "status": "Canceled", "notes": "تم ارسال البريف الى فوكس", "next_step": "للمتابعة لاستلام الخطة / المتابعة مع النمير"}, {"project": "FHS", "task": "المشاركة", "owner": "Abdullah", "supervisor": null, "due": "2026-06-22", "status": "Completed", "notes": "تم اعتماد المشاركة من قبل مدير عام الإدارة، كما تم التنسيق مع مكتب وكيل الوزارة الأستاذ محمود عبدالهادي، وجارٍ إعداد التقرير التحضيري واستكمال الإجراءات ذات العلاقة.", "next_step": null}, {"project": "FHS", "task": "العرض التحضيري", "owner": "Muhannad", "supervisor": null, "due": "2026-06-14", "status": "Completed", "notes": null, "next_step": null}, {"project": "FHS", "task": "التقرير الختامي", "owner": "Muhannad", "supervisor": null, "due": "2026-06-29", "status": "Completed", "notes": null, "next_step": "يرفع في الارشيف"}, {"project": "ATM", "task": "المشاركة", "owner": "Abdullah", "supervisor": null, "due": "2026-09-14", "status": "Canceled", "notes": "هيئة السياحة الغت المشاركة بناء على ذلك لن تشارك الوزارة لعدم توفر الميزانية", "next_step": null}, {"project": "WTM", "task": "اعتماد المشاركة", "owner": "Abdullah, Muhannad", "supervisor": null, "due": "2026-11-02", "status": "Not started, For approval", "notes": "انتظار موافقة المعالي على المشاركة وتأمين الميزانية", "next_step": "التواصل مع هيئة السياحة لمعرفة تفاصيل المشاركة مثل تصميم وموقع الجناح، الجلسات، قاعة اجتماعات."}, {"project": "WTM", "task": "المذكرة للاعفاء من رسوم المشاركة", "owner": "Abdullah", "supervisor": null, "due": "2026-07-31", "status": "WIP, Follow up", "notes": "تمت الموافقة والمذكرة عند ابو هشام", "next_step": "عرض المذكرة على ابو هشام"}, {"project": "WTM", "task": "اعتماد الميزانية", "owner": "Abdullah", "supervisor": null, "due": null, "status": "WIP", "notes": "اعتماد الميزانية من قبل المعالي لمشاركة الهيئة", "next_step": null}, {"project": "HE town hall", "task": "-", "owner": "Waleed", "supervisor": null, "due": "2026-04-14", "status": "Stuck", "notes": null, "next_step": null}, {"project": "LEAP SA", "task": "المشاركة", "owner": "Abdullah", "supervisor": null, "due": "2026-08-27", "status": "WIP", "notes": "تم الواصل مع تحالف للمشاركة بجلسات حوارية", "next_step": null}, {"project": "LEAP SA", "task": "متابعة تأكيد المشاركات", "owner": "Badeea", "supervisor": null, "due": "2026-06-24", "status": "Completed", "notes": "مع Leap Asia - Gain - Digital Saudi", "next_step": null}, {"project": "LEAP SA", "task": "عرض تقديمي", "owner": "Badeea", "supervisor": null, "due": "2026-08-20", "status": "WIP", "notes": "عرض تقديمي لتقديم قصص نجاح", "next_step": null}, {"project": "LEAP SA", "task": "اطلاق tourism.sa", "owner": "Badeea, Muhannad", "supervisor": null, "due": "2026-08-27", "status": "WIP", "notes": "تم الموافقة من هيئة الحكومة الرقمية", "next_step": "المتابعة لإجراءات الاطلاق"}, {"project": "LEAP SA", "task": "توقيع اتفاقية", "owner": "Badeea, Muhannad", "supervisor": null, "due": "2026-08-27", "status": "WIP", "notes": null, "next_step": null}, {"project": "LEAP Asia", "task": "المشاركة", "owner": "Abdullah", "supervisor": null, "due": "2026-07-08", "status": "Canceled", "notes": null, "next_step": null}, {"project": "WTM spotlight", "task": "المشاركة", "owner": "Abdullah", "supervisor": null, "due": "2026-09-08", "status": "WIP, For approval", "notes": "تمت الموافقة على المشاركة كشريك استراتيجي بمميزات", "next_step": "المتابعة مع الهيئة للمشاركة معهم في جناح روح السعودية"}, {"project": "WTM spotlight", "task": "New Task", "owner": null, "supervisor": null, "due": null, "status": null, "notes": null, "next_step": null}, {"project": "WTM spotlight", "task": "العرض التحضيري", "owner": "Muhannad", "supervisor": null, "due": "2026-08-20", "status": "WIP", "notes": null, "next_step": null}, {"project": "WTM spotlight", "task": "التنسيق مع التسويق", "owner": "Abdullah", "supervisor": null, "due": null, "status": null, "notes": "التنسيق مع ادارة التسويق مع ابو بدر لمشاركة الوكالات", "next_step": null}, {"project": "WTM spotlight", "task": "الجلسات", "owner": "Muhannad", "supervisor": null, "due": null, "status": null, "notes": null, "next_step": null}, {"project": "WTM spotlight", "task": "ورش العمل", "owner": "Muhannad", "supervisor": null, "due": null, "status": null, "notes": null, "next_step": null}, {"project": "WTM spotlight", "task": "الاتفاقيات", "owner": "Muhannad", "supervisor": null, "due": null, "status": null, "notes": null, "next_step": null}, {"project": "WTM spotlight", "task": "التسجيل", "owner": "Mohammed", "supervisor": null, "due": null, "status": "Not started", "notes": null, "next_step": null}, {"project": "WTM spotlight", "task": "تطبيق الهوية", "owner": "Mohammed", "supervisor": null, "due": null, "status": "WIP", "notes": null, "next_step": null}, {"project": "WTM spotlight", "task": "الاشراف على التنفيذ", "owner": "Mohammed", "supervisor": null, "due": null, "status": "Not started", "notes": null, "next_step": null}, {"project": "WTM spotlight", "task": "برنامج الحفل المعالي", "owner": "Mohammed", "supervisor": null, "due": null, "status": "Not started", "notes": "التنسيق مع محسن", "next_step": null}, {"project": "WTM spotlight", "task": "الميديا", "owner": "Abdullah, Muhannad", "supervisor": null, "due": null, "status": "Not started", "notes": null, "next_step": "المتابعة مع نصر"}, {"project": "ACP MOU", "task": "توقيع اتفاقية طيران الرياض وطيران بيوند", "owner": "Waleed", "supervisor": null, "due": "2026-06-22", "status": "Stuck", "notes": "تم التآجيل", "next_step": "تم ارسال مذكرة للمعالي من الربط الجوي / في انتظار تاكيد الموعد"}, {"project": "ACP MOU", "task": "العرض التحضيري", "owner": "Mohammed", "supervisor": null, "due": "2026-06-15", "status": "WIP", "notes": "تم الانتهاء من العرض وتم ارساله الى محسن لتعبئة التفاصيل التي تقع تحت مسؤوليته", "next_step": null}, {"project": "ACP MOU", "task": "تصميم القاعة", "owner": "Ruba", "supervisor": null, "due": "2026-06-15", "status": "Completed", "notes": null, "next_step": null}, {"project": "ACP MOU", "task": "ترتيبات تنسق القاعة", "owner": "Saad", "supervisor": null, "due": "2026-06-22", "status": "Completed", "notes": "لا يوجد نظام صوتي", "next_step": null}, {"project": "ACP MOU", "task": "التقرير الختامي", "owner": "Mohammed", "supervisor": null, "due": "2026-06-23", "status": "Not started", "notes": null, "next_step": null}, {"project": "IHIF Asia", "task": "اعتماد المشاركة", "owner": "Abdullah", "supervisor": null, "due": "2026-09-15", "status": "Stuck, For approval", "notes": "مذكرة الاعتماد في مكتب المعالي نهاية وسيتم اتخاذ القرار بها نهاية شهر يوليو", "next_step": "المتابعة مع ابو هشام"}, {"project": "IHIF Asia", "task": "المشاركة", "owner": "Abdullah", "supervisor": null, "due": "2026-09-15", "status": "WIP", "notes": null, "next_step": "متابعة ابو هشام  مع محمود عبدالهادي"}, {"project": "ملتقى المهنة والابتكار", "task": null, "owner": "Waleed", "supervisor": null, "due": "2026-06-08", "status": "Completed", "notes": null, "next_step": null}, {"project": "ملتقى المهنة والابتكار", "task": "العرض التحضيري", "owner": "Mohammed", "supervisor": null, "due": "2026-06-04", "status": "Completed", "notes": null, "next_step": null}, {"project": "ملتقى المهنة والابتكار", "task": "التقرير الختامي", "owner": "Mohammed", "supervisor": null, "due": "2026-06-11", "status": "Completed", "notes": null, "next_step": null}, {"project": "معرض التوظيف - المدينة", "task": null, "owner": "Abdullah", "supervisor": null, "due": "2026-06-15", "status": "Completed", "notes": "تم الانتهاء من جميع المتطلبات، مرشحين الجلسات وورش العمل، محتوى الجناح ،تأكيد حضور الوكيلة رزان العائئد", "next_step": null}, {"project": "معرض التوظيف - المدينة", "task": "العرض التحضيري", "owner": "Abdullah", "supervisor": null, "due": "2026-06-07", "status": "Completed", "notes": null, "next_step": null}, {"project": "معرض التوظيف - المدينة", "task": "الاشراف", "owner": "Abdullah", "supervisor": null, "due": null, "status": "Completed", "notes": null, "next_step": null}, {"project": "معرض التوظيف - المدينة", "task": "التقرير الختامي", "owner": "Abdullah", "supervisor": null, "due": "2026-06-22", "status": "Completed", "notes": null, "next_step": null}, {"project": "تدشين اهلها", "task": "تدشين برنامج", "owner": "Waleed", "supervisor": null, "due": null, "status": "WIP", "notes": "تدشين برنامج تدريب منتهي بالتوظيف", "next_step": "المتابعة لتاكيد التاريخ وتفاصيل الاطلاق"}, {"project": "اطلاق اهلها", "task": "عرض تحضيري", "owner": "Waleed", "supervisor": null, "due": null, "status": "Completed", "notes": null, "next_step": null}, {"project": "اطلاق اهلها", "task": "تصاميم", "owner": "Ruba", "supervisor": null, "due": null, "status": "Completed", "notes": "تم الانتهاء من تصاميم التصور المبدئي", "next_step": "ضمها الى العرض التحضيري"}, {"project": "تربيعه", "task": "بطولة بلوت", "owner": "Waleed", "supervisor": null, "due": null, "status": "Follow up, WIP", "notes": "بطولة بلوت تبداء بعمل سيرفر في تطبيق بلوت لتصفية المشاركين ثم اقامة الادوار النهائية بمينى الوزارة", "next_step": "امكانية انطلاق البطولة الالكترونية ١٨ اكتوبر"}, {"project": "تربيعه", "task": "تصاميم", "owner": "Saad", "supervisor": null, "due": null, "status": "Completed", "notes": "تم تسليم محمد الناصر", "next_step": null}, {"project": "تربيعه", "task": "تنظيم", "owner": "Waleed", "supervisor": null, "due": null, "status": "Not started, Follow up", "notes": "تاريخ الفعالية يتم خلال شهرين بعد تسليم التصاميم", "next_step": "الاجتماع مع محمد الناصر لتنظيم آلية البطولة"}, {"project": "تربيعه", "task": "عرض تحضيري", "owner": "Waleed", "supervisor": null, "due": null, "status": "Not started", "notes": null, "next_step": "المتابعة مع محمد الناصر"}, {"project": "تربيعه", "task": "تصميم البرنامج", "owner": "Waleed", "supervisor": null, "due": null, "status": null, "notes": null, "next_step": null}, {"project": "واحة الذكاء الاصطناعي", "task": "مشاركة", "owner": "Abdullah", "supervisor": null, "due": null, "status": "Stuck", "notes": "المشاركة بجناح تعريفي", "next_step": "المتابعة بكيفية المشاركة وتحديد التاريخ / انتظار تحديث المرحلة الثانية مع الوكالة"}, {"project": "اتفاقيات برنامج سفراء الضيافة", "task": "توقيع اتفاقيات", "owner": "Waleed", "supervisor": null, "due": "2026-07-07", "status": "Completed", "notes": "توقيع اتفاقيات في فندق رافلز جدة", "next_step": null}, {"project": "اتفاقيات برنامج سفراء الضيافة", "task": "تصاميم", "owner": "Ruba", "supervisor": null, "due": "2026-07-02", "status": "Completed", "notes": "تم الانتهاء", "next_step": "ضمها الى العرض التحضيري"}, {"project": "اتفاقيات برنامج سفراء الضيافة", "task": "عرض تحضيري", "owner": "Waleed", "supervisor": null, "due": "2026-07-06", "status": "Completed", "notes": "تم الانتهاء", "next_step": null}, {"project": "اتفاقيات برنامج سفراء الضيافة", "task": "الاشراف على التنفيذ", "owner": "Muhannad", "supervisor": null, "due": "2026-07-07", "status": "Completed", "notes": "ملاحظة: الوكالة كانت في تواصل مباشر مع الشركة المنفذة مما جعل آلية العمل فوضوية", "next_step": null}, {"project": "اتفاقيات برنامج سفراء الضيافة", "task": "التقرير الختامي", "owner": "Waleed", "supervisor": null, "due": "2026-07-12", "status": "Completed", "notes": "يوم الاحد في حال وصلت الصور", "next_step": null}, {"project": "معرض تمور المدينة المنورة", "task": "مشاركة بجناح", "owner": "Abdullah", "supervisor": null, "due": "2026-07-20", "status": "Completed", "notes": "تمثيل من فرع الوزارة في المدينة المنورة", "next_step": null}, {"project": "معرض تمور المدينة المنورة", "task": "محتوى الشاشات", "owner": "Muhannad", "supervisor": null, "due": "2026-07-09", "status": "Completed", "notes": "تم الاستلام والتسليم", "next_step": null}, {"project": "معرض تمور المدينة المنورة", "task": "تقرير تحضيري", "owner": "Muhannad", "supervisor": null, "due": "2026-07-12", "status": "Completed", "notes": null, "next_step": null}, {"project": "معرض تمور المدينة المنورة", "task": "الظهور الاعلامي", "owner": "Abdullah", "supervisor": null, "due": "2026-07-30", "status": "Completed", "notes": null, "next_step": null}, {"project": "معرض تمور المدينة المنورة", "task": "تقرير ختامي", "owner": null, "supervisor": null, "due": "2026-07-30", "status": "Completed", "notes": null, "next_step": null}, {"project": "تكريم الحاصلين على شهادات", "task": "موعد الحفل", "owner": "Abdulaziz", "supervisor": null, "due": "2026-08-03", "status": "Completed", "notes": null, "next_step": null}, {"project": "تكريم الحاصلين على شهادات", "task": "العرض التحضيري", "owner": "Mohammed", "supervisor": null, "due": null, "status": "Completed", "notes": null, "next_step": null}, {"project": "تكريم الحاصلين على شهادات", "task": "اشراف", "owner": "Waleed", "supervisor": null, "due": null, "status": "Completed", "notes": null, "next_step": null}, {"project": "تكريم الحاصلين على شهادات", "task": "التقرير الختامي", "owner": "Mohammed", "supervisor": null, "due": null, "status": "Completed", "notes": null, "next_step": null}, {"project": "GAIN", "task": "المشاركة", "owner": "Abdullah", "supervisor": null, "due": "2026-11-10", "status": "Canceled", "notes": "تم التواصل مع هيئة الحكومة الرقمية", "next_step": "تاجل الى السنة القادمة"}, {"project": "GAIN", "task": "البرنامج", "owner": "Muhannad", "supervisor": null, "due": null, "status": "Canceled", "notes": null, "next_step": "انتظار البرنامج"}, {"project": "تقرير الربع الثاني لادارة الفعاليات", "task": "..", "owner": "Muhannad", "supervisor": null, "due": "2026-08-10", "status": "Completed", "notes": null, "next_step": null}, {"project": "معرض باريس للاستثمار", "task": "المشاركة", "owner": "Abdullah", "supervisor": null, "due": null, "status": "Canceled", "notes": "توصية الوكالة والتواصل المؤسسي عدم المشاركة", "next_step": null}, {"project": "معرض الفنادق والضيافة", "task": "المشاركة", "owner": "Muhannad", "supervisor": null, "due": "2026-09-15", "status": "WIP", "notes": "تأكدت المشاركة كشريك استراتيجي مع بجناح ٦/٣", "next_step": null}, {"project": "معرض الفنادق والضيافة", "task": "وكالة الاستثمار", "owner": "Muhannad", "supervisor": null, "due": null, "status": "WIP", "notes": "اغلاق جميع المتطلبات من الوكالة", "next_step": null}, {"project": "معرض الفنادق والضيافة", "task": "تصميم الجناح", "owner": "Ruba", "supervisor": null, "due": "2026-08-20", "status": "Completed", "notes": "تصميم ارضية الجناح وتنسيق الالوان", "next_step": null}, {"project": "معرض الفنادق والضيافة", "task": "تصميم خلفية الجناح", "owner": "Muhannad", "supervisor": null, "due": "2026-08-20", "status": "WIP", "notes": "تصميم جدارية الجناح", "next_step": "تعديل على التصميم"}, {"project": "معرض الفنادق والضيافة", "task": "بوثات الموردين - شركاء الوزارة", "owner": "Muhannad", "supervisor": null, "due": "2026-08-20", "status": "WIP", "notes": "١٠ شركاء للوزارة", "next_step": "متابعة الوكالة مع القانونية"}, {"project": "سفراء الضيافة", "task": "توقيع اتفاقية", "owner": "Waleed", "supervisor": null, "due": null, "status": "Completed", "notes": null, "next_step": null}, {"project": "سفراء الضيافة", "task": "العرض التحضيري", "owner": "Waleed", "supervisor": null, "due": null, "status": "Completed", "notes": null, "next_step": null}, {"project": "سفراء الضيافة", "task": "التقرير الختامي", "owner": "Waleed", "supervisor": null, "due": null, "status": "Completed", "notes": null, "next_step": null}, {"project": "معرض ديونز", "task": "مشاركة", "owner": "Abdullah", "supervisor": null, "due": null, "status": "Approved", "notes": "تم تأكيد مشاركة وكالة الاستثمار ووكالة التراخيص", "next_step": null}, {"project": "معرض ديونز", "task": "تصميم الجناح", "owner": null, "supervisor": null, "due": null, "status": null, "notes": null, "next_step": null}, {"project": "معرض ديونز", "task": "الجلسات", "owner": null, "supervisor": null, "due": null, "status": null, "notes": null, "next_step": null}, {"project": "المنتدى العالمي لادارة المشاريع", "task": "مشاركة بجناح وجلسة حوارية", "owner": "Mohammed", "supervisor": null, "due": null, "status": "WIP", "notes": "تمت الموافقة لمشاركة وكالة الاستراتيجية", "next_step": "توقيع عقد المشاركة"}, {"project": "HIE", "task": null, "owner": null, "supervisor": null, "due": "2026-08-30", "status": null, "notes": null, "next_step": null}, {"project": "HIE", "task": "الأجندة", "owner": null, "supervisor": null, "due": null, "status": null, "notes": null, "next_step": null}, {"project": "تكريم المتقاعدين", "task": "حفل تكريم ١٣ متقاعد", "owner": "Waleed", "supervisor": null, "due": null, "status": "WIP", "notes": "تم الاجتماع مع الموارد البشرية والهندسية", "next_step": "تم ارسال نموذج الفعاليات وبانتظار التعبئة وتحديد موعد الحفل"}, {"project": "تكريم المتقاعدين", "task": "تأكيد آلية الحفل", "owner": "Waleed", "supervisor": null, "due": null, "status": "For approval", "notes": "عمل التكريم بقاعة التدريب ثم الذهاب الى بهو الوزارة لبوفيه الغداء", "next_step": null}, {"project": "تكريم المتقاعدين", "task": "تصاميم", "owner": null, "supervisor": null, "due": null, "status": null, "notes": "شاشة البهو - الشاشات الطولية", "next_step": "ارسال الطلب الى عبدالله التليدي"}, {"project": "تكريم المتقاعدين", "task": "عرض تحضيري", "owner": null, "supervisor": null, "due": null, "status": null, "notes": null, "next_step": null}, {"project": "تكريم ماجد الحمدان", "task": "تكريم في بهو الوزارة", "owner": "Waleed", "supervisor": null, "due": "2026-08-12", "status": "Completed", "notes": "تم حجز البهو", "next_step": null}, {"project": "تكريم ماجد الحمدان", "task": "تصميم الشاشة", "owner": "Waleed", "supervisor": null, "due": "2026-08-11", "status": "Completed", "notes": "صورة والانجازات", "next_step": "ارسال الطلب الى التليدي ونصر"}, {"project": "اليوم العالمي للمصورين", "task": "فعالية", "owner": "Saad", "supervisor": null, "due": "2026-08-19", "status": "WIP", "notes": "مراحل تحول الكاميرات وشرح كيفية تصوير المصور ثم استديو للموظفين للتصوير", "next_step": null}, {"project": "اليوم العالمي للمصورين", "task": "العرض التحضيري", "owner": "Saad", "supervisor": null, "due": "2026-08-16", "status": "Completed", "notes": null, "next_step": null}, {"project": "اليوم العالمي للمصورين", "task": "التصميم", "owner": "Ruba", "supervisor": null, "due": "2026-08-17", "status": "WIP", "notes": "اشراف على التصاميم", "next_step": null}, {"project": "اليوم العالمي للمصورين", "task": "الشركة المنفذة", "owner": "Saad", "supervisor": null, "due": "2026-08-13", "status": "Completed", "notes": "شركة ويف ايفينتس", "next_step": null}, {"project": "اليوم العالمي للمصورين", "task": "التعميم", "owner": "Waleed", "supervisor": null, "due": "2026-08-16", "status": "WIP", "notes": "تم طلب التعميم من ام عبدالله", "next_step": "المتابعة"}, {"project": "توقيع اتفاقيات وكالة التحول الرقمي", "task": "توقيع اتفاقيات", "owner": "Saad", "supervisor": null, "due": "2026-08-26", "status": "WIP", "notes": "توقيع وتكريم ٤ شركاء - تم التواصل مع الهندسية لحجز البهو", "next_step": "المتابعة مع الهندسية"}, {"project": "توقيع اتفاقيات وكالة التحول الرقمي", "task": "تفاصيل الخطة", "owner": "Badeea", "supervisor": null, "due": "2026-08-20", "status": "WIP", "notes": "تم الاجتماع", "next_step": "المتابعة مع الوكالة لاتمام جميع التفاصيل"}, {"project": "توقيع اتفاقيات وكالة التحول الرقمي", "task": "New Task", "owner": null, "supervisor": null, "due": null, "status": null, "notes": null, "next_step": null}];
+
+// Today's date, computed fresh on every load (local time, not UTC) so overdue/soon
+// highlighting and the "Data as of" line always reflect the real current day.
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,'0') + "-" + String(d.getDate()).padStart(2,'0');
+}
+const TODAY = todayStr();
+const STORAGE_KEY = "mtEventsTrackerData_v2";
+const LISTS_KEY = "mtEventsTrackerLists_v1";
+const COLUMNS_KEY = "mtEventsTrackerColumns_v1";
+const COL_WIDTHS_KEY = "mtEventsTrackerColWidths_v1";
+const TITLE_KEY = "mtEventsTrackerTitle_v1";
+
+const STATUS_ORDER = ["Not started","WIP","For approval","Follow up","Stuck","Approved","Completed","Canceled"];
+const STATUS_CLASS = {
+  "Completed":"b-completed","WIP":"b-wip","Not started":"b-notstarted","Stuck":"b-stuck",
+  "Blocked":"b-blocked","For approval":"b-forapproval","Follow up":"b-followup",
+  "Canceled":"b-canceled","Approved":"b-approved"
+};
+
+function splitMulti(str){
+  if(!str) return [];
+  return str.split(",").map(s=>s.trim()).filter(Boolean);
+}
+
+function escapeHtml(s){
+  if(s===null || s===undefined) return "";
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// derive computed fields (statuses[], owners[], primaryStatus) from the raw editable text fields
+function deriveRow(d){
+  const statuses = splitMulti(d.status);
+  const owners = splitMulti(d.owner);
+  d.statuses = statuses.length ? statuses : ["Not started"];
+  d.primaryStatus = statuses.length ? statuses[statuses.length-1] : "Not started"; // last tag treated as most current
+  d.owners = owners.length ? owners : ["Unassigned"];
+  return d;
+}
+
+function buildRecord(raw, i){
+  const d = Object.assign({}, raw);
+  if(d.id===undefined || d.id===null) d.id = i;
+  return deriveRow(d);
+}
+
+// load any locally-saved edits for this file; fall back to the data embedded from the uploaded sheet
+function loadInitialData(){
+  try{
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(saved) return JSON.parse(saved);
+  }catch(e){ console.warn("Could not read saved data", e); }
+  return RAW_DATA;
+}
+
+// ---------- WORKING DATASET (editable) ----------
+let DATA = loadInitialData().map(buildRecord);
+let nextId = DATA.reduce((m,d)=>Math.max(m, d.id+1), 0);
+
+function persist(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); }
+  catch(e){ console.warn("Could not save data", e); }
+}
+
+// ---------- DROPDOWN LISTS (Owner, Status, and any custom lists the user creates) ----------
+function defaultLists(){
+  const ownerSet = new Set(), statusSet = new Set();
+  RAW_DATA.forEach(r=>{
+    splitMulti(r.owner).forEach(o=>ownerSet.add(o));
+    splitMulti(r.status).forEach(s=>statusSet.add(s));
+  });
+  STATUS_ORDER.forEach(s=>statusSet.add(s));
+  return {
+    Owner: [...ownerSet].sort((a,b)=>a.localeCompare(b)),
+    Status: [...statusSet]
+  };
+}
+function loadLists(){
+  try{ const saved = localStorage.getItem(LISTS_KEY); if(saved) return JSON.parse(saved); }
+  catch(e){ console.warn("Could not read lists", e); }
+  return defaultLists();
+}
+let LISTS = loadLists();
+function persistLists(){
+  try{ localStorage.setItem(LISTS_KEY, JSON.stringify(LISTS)); }
+  catch(e){ console.warn("Could not save lists", e); }
+}
+
+// ---------- COLUMNS (the 8 built-in fields, plus any custom columns the user adds) ----------
+function defaultColumns(){
+  return [
+    {key:'project', label:'Project', type:'text', builtin:true},
+    {key:'task', label:'Task', type:'text', builtin:true},
+    {key:'owner', label:'Owner', type:'select', listName:'Owner', multi:true, builtin:true},
+    {key:'supervisor', label:'Supervisor', type:'text', builtin:true},
+    {key:'due', label:'Due Date', type:'date', builtin:true},
+    {key:'status', label:'Status', type:'select', listName:'Status', multi:true, builtin:true},
+    {key:'notes', label:'Notes', type:'longtext', builtin:true},
+    {key:'next_step', label:'Next Step', type:'longtext', builtin:true}
+  ];
+}
+function loadColumns(){
+  try{ const saved = localStorage.getItem(COLUMNS_KEY); if(saved) return JSON.parse(saved); }
+  catch(e){ console.warn("Could not read columns", e); }
+  return defaultColumns();
+}
+let COLUMNS = loadColumns();
+function persistColumns(){
+  try{ localStorage.setItem(COLUMNS_KEY, JSON.stringify(COLUMNS)); }
+  catch(e){ console.warn("Could not save columns", e); }
+}
+function getColumn(key){ return COLUMNS.find(c=>c.key===key); }
+function visibleColumns(){ return COLUMNS.filter(c=>!c.hidden); }
+
+// ---------- COLUMN WIDTHS (Excel-style drag-to-resize, persisted per column key) ----------
+const DEFAULT_COL_WIDTHS = {project:170, task:210, owner:160, supervisor:130, due:120, status:180, notes:240, next_step:210, __actions:100};
+function loadColWidths(){
+  try{ const saved = localStorage.getItem(COL_WIDTHS_KEY); if(saved) return JSON.parse(saved); }
+  catch(e){ console.warn("Could not read column widths", e); }
+  return {};
+}
+let COL_WIDTHS = loadColWidths();
+function persistColWidths(){
+  try{ localStorage.setItem(COL_WIDTHS_KEY, JSON.stringify(COL_WIDTHS)); }
+  catch(e){ console.warn("Could not save column widths", e); }
+}
+function getColWidth(key){ return COL_WIDTHS[key] || DEFAULT_COL_WIDTHS[key] || 160; }
+
+function renderColGroup(){
+  const table = document.getElementById('dataTable');
+  let colgroup = document.getElementById('colGroup');
+  if(!colgroup){
+    colgroup = document.createElement('colgroup');
+    colgroup.id = 'colGroup';
+    table.insertBefore(colgroup, table.firstChild);
+  }
+  colgroup.innerHTML = visibleColumns().map(c=>`<col data-key="${escapeHtml(c.key)}" style="width:${getColWidth(c.key)}px">`).join("")
+    + `<col data-key="__actions" style="width:${getColWidth('__actions')}px">`;
+}
+
+function startColumnResize(e){
+  e.preventDefault();
+  e.stopPropagation();
+  const handle = e.currentTarget;
+  const key = handle.dataset.col;
+  const startX = e.clientX;
+  const startWidth = getColWidth(key);
+  const colEl = document.querySelector(`#colGroup col[data-key="${CSS.escape(key)}"]`);
+  handle.classList.add('resizing');
+  function onMove(ev){
+    const newWidth = Math.max(60, startWidth + (ev.clientX - startX));
+    COL_WIDTHS[key] = newWidth;
+    if(colEl) colEl.style.width = newWidth+'px';
+  }
+  function onUp(){
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    handle.classList.remove('resizing');
+    persistColWidths();
+  }
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+// populate updated line
+document.getElementById('updatedLine').textContent = "Data as of " + TODAY;
+
+// ---------- PLATFORM TITLE (editable) ----------
+function loadTitle(){
+  try{ const t = localStorage.getItem(TITLE_KEY); if(t) return t; }
+  catch(e){ console.warn("Could not read title", e); }
+  return "MT Events Tracking Platform";
+}
+function persistTitle(t){
+  try{ localStorage.setItem(TITLE_KEY, t); }
+  catch(e){ console.warn("Could not save title", e); }
+}
+const titleEl = document.getElementById('platformTitle');
+(function initTitle(){
+  const t = loadTitle();
+  titleEl.textContent = t;
+  document.title = t;
+})();
+titleEl.addEventListener('click', ()=>{
+  if(titleEl.querySelector('input')) return;
+  const current = titleEl.textContent;
+  titleEl.textContent = "";
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = current;
+  titleEl.appendChild(input);
+  input.focus();
+  input.select();
+  let done = false;
+  function commit(){
+    if(done) return; done = true;
+    const val = input.value.trim() || "MT Events Tracking Platform";
+    titleEl.textContent = val;
+    document.title = val;
+    persistTitle(val);
+  }
+  function cancel(){
+    if(done) return; done = true;
+    titleEl.textContent = current;
+  }
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); input.blur(); }
+    if(e.key==='Escape'){ e.preventDefault(); input.removeEventListener('blur', commit); cancel(); }
+  });
+});
+
+// ---------- FILTER STATE ----------
+let state = { search:"", project:"", owner:"", status:"", sortKey:null, sortDir:1, view:"projects", showHidden:false };
+
+// ---------- FILTER OPTIONS (rebuilt whenever data changes, so new projects/owners/statuses typed in show up) ----------
+const fProject = document.getElementById('fProject');
+const fOwner = document.getElementById('fOwner');
+const fStatus = document.getElementById('fStatus');
+
+function refreshFilterOptions(){
+  const curP = fProject.value, curO = fOwner.value, curS = fStatus.value;
+  const projects = [...new Set(DATA.map(d=>d.project).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const owners = [...new Set(DATA.flatMap(d=>d.owners))].filter(o=>o!=="Unassigned").sort((a,b)=>a.localeCompare(b));
+  const statusVals = [...new Set(DATA.flatMap(d=>d.statuses))].sort((a,b)=>{
+    const ia = STATUS_ORDER.indexOf(a), ib = STATUS_ORDER.indexOf(b);
+    if(ia===-1 && ib===-1) return a.localeCompare(b);
+    if(ia===-1) return 1;
+    if(ib===-1) return -1;
+    return ia-ib;
+  });
+  fProject.innerHTML = '<option value="">All Projects</option>' + projects.map(p=>`<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+  fOwner.innerHTML = '<option value="">All Owners</option>' + owners.map(o=>`<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("");
+  fStatus.innerHTML = '<option value="">All Statuses</option>' + statusVals.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+  fProject.value = projects.includes(curP) ? curP : "";
+  fOwner.value = owners.includes(curO) ? curO : "";
+  fStatus.value = statusVals.includes(curS) ? curS : "";
+  if(fProject.value!==curP) state.project = fProject.value;
+  if(fOwner.value!==curO) state.owner = fOwner.value;
+  if(fStatus.value!==curS) state.status = fStatus.value;
+}
+
+// ---------- STATS ----------
+function computeStats(list){
+  const total = list.length;
+  const byStatus = {};
+  STATUS_ORDER.forEach(s=>byStatus[s]=0);
+  list.forEach(d=>{ d.statuses.forEach(s=>{ if(byStatus[s]===undefined) byStatus[s]=0; byStatus[s]++; }); });
+  const overdue = list.filter(d=>d.due && d.due < TODAY && !d.statuses.includes("Completed") && !d.statuses.includes("Canceled")).length;
+  return {total, byStatus, overdue};
+}
+
+// ---------- STAT CARD LAYOUT (drag to reorder, drag corner to resize — persisted) ----------
+const STAT_LAYOUT_KEY = "mtEventsTrackerStatLayout_v1";
+function loadStatLayout(){
+  try{ const s = localStorage.getItem(STAT_LAYOUT_KEY); if(s) return JSON.parse(s); }
+  catch(e){ console.warn("Could not read stat layout", e); }
+  return { order: [], sizes: {} };
+}
+let STAT_LAYOUT = loadStatLayout();
+// cards that are off until you add them from the "+ Stats" menu
+const STAT_DEFAULT_HIDDEN = ["Approved","Follow up","Canceled","__week","__unassigned"];
+if(!Array.isArray(STAT_LAYOUT.hidden)) STAT_LAYOUT.hidden = STAT_DEFAULT_HIDDEN.slice();
+function persistStatLayout(){
+  try{ localStorage.setItem(STAT_LAYOUT_KEY, JSON.stringify(STAT_LAYOUT)); }
+  catch(e){ console.warn("Could not save stat layout", e); }
+}
+let statDragKey = null;
+
+function renderStats(){
+  const s = computeStats(DATA);
+  let cards = [
+    {key:"__all", label:"Total Tasks", num:s.total, color:"var(--ink)"},
+    {key:"__projects", label:"Total Projects", num:pvNames().length, color:"var(--ink)"},
+    {key:"WIP", label:"In Progress", num:s.byStatus["WIP"]||0, color:"var(--blue)"},
+    {key:"Not started", label:"Not Started", num:s.byStatus["Not started"]||0, color:"var(--gray)"},
+    {key:"Stuck", label:"Stuck / Blocked", num:s.byStatus["Stuck"]||0, color:"var(--red)"},
+    {key:"For approval", label:"For Approval", num:s.byStatus["For approval"]||0, color:"var(--amber)"},
+    {key:"Completed", label:"Completed Tasks", num:s.byStatus["Completed"]||0, color:"var(--green)"},
+    {key:"__organized", label:"Organized", num:pvNames().filter(n=>pvMeta(n).type==='Organized').length, color:"var(--accent)"},
+    {key:"__participation", label:"Participation", num:pvNames().filter(n=>pvMeta(n).type==='Participation').length, color:"var(--accent)"},
+    {key:"__doneprojects", label:"Completed Projects", num:pvNames().filter(pvIsDone).length, color:"var(--green)"},
+    {key:"__overdue", label:"Overdue", num:s.overdue, color:"var(--red)"},
+    {key:"Approved", label:"Approved", num:s.byStatus["Approved"]||0, color:"var(--green)"},
+    {key:"Follow up", label:"Follow Up", num:s.byStatus["Follow up"]||0, color:"var(--amber)"},
+    {key:"Canceled", label:"Canceled", num:s.byStatus["Canceled"]||0, color:"var(--gray)"},
+    {key:"__week", label:"Due in 7 days", num:DATA.filter(d=>d.due && d.due>=TODAY && d.due<=addDays(TODAY,7) && !d.statuses.includes("Completed") && !d.statuses.includes("Canceled")).length, color:"var(--amber)"},
+    {key:"__unassigned", label:"No Owner", num:DATA.filter(d=>d.owners.includes("Unassigned")).length, color:"var(--gray)"},
+  ];
+  const allCards = cards.slice();
+  // apply saved order: known keys first in saved order, then any new/unseen keys appended
+  if(STAT_LAYOUT.order && STAT_LAYOUT.order.length){
+    const byKey = Object.fromEntries(cards.map(c=>[c.key,c]));
+    const ordered = STAT_LAYOUT.order.filter(k=>byKey[k]).map(k=>byKey[k]);
+    const remaining = cards.filter(c=>!STAT_LAYOUT.order.includes(c.key));
+    cards = [...ordered, ...remaining];
+  }
+  cards = cards.filter(c=>!STAT_LAYOUT.hidden.includes(c.key));
+
+  const row = document.getElementById('statsRow');
+  row.innerHTML = "";
+  cards.forEach(c=>{
+    const el = document.createElement('div');
+    el.className = 'stat';
+    el.dataset.key = c.key;
+    el.draggable = true;
+    const size = STAT_LAYOUT.sizes[c.key];
+    if(size){ el.style.width = size.w+'px'; el.style.height = size.h+'px'; }
+    el.innerHTML = `<button class="stat-x" type="button" title="Remove this stat">&times;</button><div class="num" style="color:${c.color}">${c.num}</div><div class="lbl">${c.label}</div>`;
+    el.querySelector('.stat-x').addEventListener('click', e=>{
+      e.stopPropagation();
+      STAT_LAYOUT.hidden.push(c.key); persistStatLayout(); renderStats();
+    });
+    el.addEventListener('click', ()=>{
+      if(c.key === "__all"){ state.status=""; fStatus.value=""; }
+      else if(c.key === "__overdue"){ toggleOverdueFilter(); return; }
+      else if(c.key === "__projects" || c.key === "__organized" || c.key === "__participation"){ setView('projects'); return; }
+      else if(c.key === "__doneprojects"){ setView('completed'); return; }
+      else if(c.key === "__week" || c.key === "__unassigned"){ return; }
+      else { state.status = (state.status===c.key) ? "" : c.key; fStatus.value = state.status; }
+      applyFilters();
+    });
+    // drag to reorder
+    el.addEventListener('dragstart', e=>{
+      statDragKey = c.key;
+      el.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', c.key);
+    });
+    el.addEventListener('dragend', ()=>{
+      el.classList.remove('dragging');
+      row.querySelectorAll('.stat').forEach(x=>x.classList.remove('drag-over'));
+    });
+    el.addEventListener('dragover', e=>{
+      e.preventDefault();
+      if(statDragKey && statDragKey!==c.key) el.classList.add('drag-over');
+    });
+    el.addEventListener('dragleave', ()=>{ el.classList.remove('drag-over'); });
+    el.addEventListener('drop', e=>{
+      e.preventDefault();
+      el.classList.remove('drag-over');
+      const draggedKey = statDragKey;
+      if(!draggedKey || draggedKey===c.key) return;
+      const currentOrder = cards.map(x=>x.key);
+      const from = currentOrder.indexOf(draggedKey);
+      const to = currentOrder.indexOf(c.key);
+      if(from===-1 || to===-1) return;
+      currentOrder.splice(from,1);
+      currentOrder.splice(to,0,draggedKey);
+      STAT_LAYOUT.order = currentOrder;
+      persistStatLayout();
+      renderStats();
+    });
+    // capture manual corner-drag resizing — use offsetWidth/Height (border-box, matches
+    // box-sizing:border-box on .stat) rather than ResizeObserver's contentRect, which
+    // measures inside the padding and would cause the saved size to shrink every render
+    new ResizeObserver(()=>{
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const prev = STAT_LAYOUT.sizes[c.key];
+      if(prev && prev.w===w && prev.h===h) return;
+      STAT_LAYOUT.sizes[c.key] = {w, h};
+      persistStatLayout();
+    }).observe(el);
+    row.appendChild(el);
+  });
+  renderStatMenu(allCards);
+  updateHiddenRowsButton();
+}
+function renderStatMenu(allCards){
+  const pop = document.getElementById('statBox');
+  pop.innerHTML = `<button class="stat-item" type="button" id="statItemBtn">Stats <span class="stat-arrow">${statSubOpen?'&#9662;':'&#9656;'}</span></button>` +
+    `<div id="statSub" ${statSubOpen?'':'hidden'}>` + allCards.map(c=>`<label><input type="checkbox" data-k="${escapeHtml(c.key)}" ${STAT_LAYOUT.hidden.includes(c.key)?'':'checked'}> ${escapeHtml(c.label)}</label>`).join('') + '<hr><button class="stat-reset" type="button">Reset to default</button></div>';
+}
+let statSubOpen = false;
+(function(){
+  const btn = document.getElementById('statMenuBtn'), pop = document.getElementById('statPop');
+  function setOpen(o){ pop.hidden = !o; btn.setAttribute('aria-expanded', o?'true':'false'); }
+  btn.addEventListener('click', e=>{ e.stopPropagation(); setOpen(pop.hidden); });
+  pop.addEventListener('click', e=>e.stopPropagation());
+  pop.addEventListener('change', e=>{
+    const k = e.target.dataset && e.target.dataset.k; if(!k) return;
+    STAT_LAYOUT.hidden = STAT_LAYOUT.hidden.filter(x=>x!==k);
+    if(!e.target.checked) STAT_LAYOUT.hidden.push(k);
+    persistStatLayout(); renderStats();
+  });
+  pop.addEventListener('click', e=>{
+    if(e.target.closest('#actionsBox .toolBtn')){ setOpen(false); return; }
+    if(e.target.closest('#actionsItemBtn')){
+      const box = document.getElementById('actionsBox');
+      box.hidden = !box.hidden;
+      document.querySelector('#actionsItemBtn .stat-arrow').innerHTML = box.hidden ? '&#9656;' : '&#9662;';
+      return;
+    }
+    if(e.target.closest('#statItemBtn')){
+      statSubOpen = !statSubOpen;
+      document.getElementById('statSub').hidden = !statSubOpen;
+      document.querySelector('#statItemBtn .stat-arrow').innerHTML = statSubOpen ? '&#9662;' : '&#9656;';
+      return;
+    }
+    if(e.target.classList.contains('stat-reset')){
+      STAT_LAYOUT.hidden = STAT_DEFAULT_HIDDEN.slice(); STAT_LAYOUT.order = []; STAT_LAYOUT.sizes = {};
+      persistStatLayout(); renderStats();
+    }
+  });
+  document.addEventListener('click', ()=>setOpen(false));
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') setOpen(false); });
+})();
+
+// ---------- HIDDEN ROWS ----------
+function updateHiddenRowsButton(){
+  const btn = document.getElementById('toggleHiddenBtn');
+  const hiddenCount = DATA.filter(d=>d.hidden).length;
+  btn.textContent = (state.showHidden ? "Hide Again" : "Show Hidden Rows") + (hiddenCount ? ` (${hiddenCount})` : "");
+  btn.classList.toggle('primary', state.showHidden && hiddenCount>0);
+}
+document.getElementById('toggleHiddenBtn').addEventListener('click', ()=>{
+  state.showHidden = !state.showHidden;
+  updateHiddenRowsButton();
+  applyFilters();
+});
+
+let overdueOnly = false;
+function toggleOverdueFilter(){
+  overdueOnly = !overdueOnly;
+  applyFilters();
+}
+
+// ---------- FILTERING ----------
+function getFiltered(){
+  const q = state.search.trim().toLowerCase();
+  return DATA.filter(d=>{
+    if(d.hidden && !state.showHidden) return false;
+    if(state.project && d.project !== state.project) return false;
+    if(state.owner && !d.owners.includes(state.owner)) return false;
+    if(state.status && !d.statuses.includes(state.status)) return false;
+    if(overdueOnly){
+      const isOverdue = d.due && d.due < TODAY && !d.statuses.includes("Completed") && !d.statuses.includes("Canceled");
+      if(!isOverdue) return false;
+    }
+    if(q){
+      const hay = Object.keys(d).filter(k=>typeof d[k]==='string').map(k=>d[k]).join(" ").toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function sortList(list){
+  if(!state.sortKey) return list;
+  const k = state.sortKey;
+  return [...list].sort((a,b)=>{
+    let va = a[k] ?? "";
+    let vb = b[k] ?? "";
+    if(k==="due"){ va = va || "9999"; vb = vb || "9999"; }
+    if(va < vb) return -1*state.sortDir;
+    if(va > vb) return 1*state.sortDir;
+    return 0;
+  });
+}
+
+// ---------- BADGES ----------
+function statusBadges(d){
+  return d.statuses.map(s=>{
+    const cls = STATUS_CLASS[s] || "b-none";
+    return `<span class="badge ${cls}">${escapeHtml(s)}</span>`;
+  }).join("");
+}
+function dueCell(d){
+  if(!d.due) return `<span class="cell-text placeholder">+ add date</span>`;
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(d.due);
+  const isDone = d.statuses.includes("Completed") || d.statuses.includes("Canceled");
+  let cls = "due";
+  if(validDate && !isDone && d.due < TODAY) cls += " overdue";
+  else if(validDate && !isDone && d.due <= addDays(TODAY,7)) cls += " soon";
+  return `<span class="${cls}">${escapeHtml(d.due)}</span>`;
+}
+function addDays(dateStr, days){
+  const dt = new Date(dateStr+"T00:00:00");
+  dt.setDate(dt.getDate()+days);
+  return dt.toISOString().slice(0,10);
+}
+// ---------- OWNER COLORS (auto-assigned per person, stable across reloads) ----------
+const OWNER_COLORS_KEY = "mtEventsTrackerOwnerColors_v1";
+const OWNER_PALETTE = [
+  {bg:"#dbeafe", text:"#1d4ed8"}, {bg:"#d1fae5", text:"#047857"}, {bg:"#ede9fe", text:"#6d28d9"},
+  {bg:"#fef3c7", text:"#b45309"}, {bg:"#fce7f3", text:"#be185d"}, {bg:"#ccfbf1", text:"#0f766e"},
+  {bg:"#fee2e2", text:"#b91c1c"}, {bg:"#e0e7ff", text:"#4338ca"}, {bg:"#ecfccb", text:"#4d7c0f"},
+  {bg:"#cffafe", text:"#0e7490"}, {bg:"#ffedd5", text:"#c2410c"}, {bg:"#fae8ff", text:"#a21caf"},
+  {bg:"#e0f2fe", text:"#0369a1"}, {bg:"#ffe4e6", text:"#be123c"}
+];
+function loadOwnerColors(){
+  try{
+    const s = localStorage.getItem(OWNER_COLORS_KEY);
+    if(s){
+      const parsed = JSON.parse(s);
+      // migrate the older palette-index format (a plain number) to full {bg,text} objects
+      const migrated = {};
+      Object.keys(parsed).forEach(k=>{
+        const v = parsed[k];
+        migrated[k] = (typeof v === 'number') ? {...OWNER_PALETTE[v % OWNER_PALETTE.length]} : v;
+      });
+      return migrated;
+    }
+  }catch(e){ console.warn("Could not read owner colors", e); }
+  return {};
+}
+let OWNER_COLORS = loadOwnerColors();
+function persistOwnerColors(){
+  try{ localStorage.setItem(OWNER_COLORS_KEY, JSON.stringify(OWNER_COLORS)); }
+  catch(e){ console.warn("Could not save owner colors", e); }
+}
+// picks a readable text color (near-black or white) for a given hex background
+function contrastText(hex){
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  const lum = (0.299*r + 0.587*g + 0.114*b)/255;
+  return lum > 0.6 ? '#1c2333' : '#ffffff';
+}
+function getOwnerColor(name){
+  if(!OWNER_COLORS[name]){
+    const idx = Object.keys(OWNER_COLORS).length % OWNER_PALETTE.length;
+    OWNER_COLORS[name] = {...OWNER_PALETTE[idx]};
+    persistOwnerColors();
+  }
+  return OWNER_COLORS[name];
+}
+function ownerChips(d){
+  return d.owners.map(o=>{
+    if(o==="Unassigned") return `<span class="owner-chip">${escapeHtml(o)}</span>`;
+    const c = getOwnerColor(o);
+    return `<span class="owner-chip" style="background:${c.bg};color:${c.text};">${escapeHtml(o)}</span>`;
+  }).join("");
+}
+
+// ---------- TABLE VIEW (editable, column-driven) ----------
+function renderTableHead(){
+  renderColGroup();
+  const tr = document.getElementById('theadRow');
+  tr.innerHTML = visibleColumns().map(c=>`
+    <th data-key="${escapeHtml(c.key)}"><span class="th-label">${escapeHtml(c.label)}${!c.builtin ? ` <span class="col-del" data-col="${escapeHtml(c.key)}" title="Remove column">&times;</span>` : ''} <span class="col-hide" data-col="${escapeHtml(c.key)}" title="Hide column">&ominus;</span></span><span class="col-resizer" data-col="${escapeHtml(c.key)}" title="Drag to resize"></span></th>
+  `).join("") + '<th></th>';
+
+  tr.querySelectorAll('th[data-key]').forEach(th=>{
+    th.addEventListener('click', e=>{
+      if(e.target.classList.contains('col-del') || e.target.classList.contains('col-hide') || e.target.classList.contains('col-resizer')) return;
+      const key = th.dataset.key;
+      if(state.sortKey===key){ state.sortDir *= -1; } else { state.sortKey=key; state.sortDir=1; }
+      tr.querySelectorAll('th').forEach(t=>t.classList.remove('sorted','sorted-asc'));
+      th.classList.add(state.sortDir===1?'sorted-asc':'sorted');
+      applyFilters();
+    });
+  });
+  tr.querySelectorAll('.col-del').forEach(x=>{
+    x.addEventListener('click', e=>{
+      e.stopPropagation();
+      const key = x.dataset.col;
+      const col = getColumn(key);
+      if(confirm(`Remove the "${col ? col.label : key}" column? Any values already entered in it are kept in your data until you Export or Reset.`)){
+        COLUMNS = COLUMNS.filter(c=>c.key!==key);
+        persistColumns();
+        renderTableHead();
+        applyFilters();
+      }
+    });
+  });
+  tr.querySelectorAll('.col-hide').forEach(x=>{
+    x.addEventListener('click', e=>{
+      e.stopPropagation();
+      const key = x.dataset.col;
+      const col = getColumn(key);
+      if(col){
+        col.hidden = true;
+        persistColumns();
+        renderTableHead();
+        applyFilters();
+      }
+    });
+  });
+  tr.querySelectorAll('.col-resizer').forEach(handle=>{
+    handle.addEventListener('mousedown', startColumnResize);
+    handle.addEventListener('click', e=>e.stopPropagation());
+  });
+}
+
+function cellDisplayHtml(col, d){
+  switch(col.key){
+    case 'project': return d.project ? `<span class="proj cell-text" dir="auto">${escapeHtml(d.project)}</span>` : `<span class="cell-text placeholder">+ set project</span>`;
+    case 'task': return `<span class="cell-text" dir="auto">${escapeHtml(d.task || "(project-level)")}</span>`;
+    case 'owner': return `<span class="cell-text" dir="auto">${ownerChips(d)}</span>`;
+    case 'supervisor': return d.supervisor ? `<span class="cell-text muted" dir="auto">${escapeHtml(d.supervisor)}</span>` : `<span class="cell-text placeholder">+ add</span>`;
+    case 'due': return `<span class="cell-text">${dueCell(d)}</span>`;
+    case 'status': return `<span class="cell-text">${statusBadges(d)}</span>`;
+    case 'notes': return d.notes ? `<span class="cell-text notes-cell" dir="auto">${escapeHtml(d.notes)}</span>` : `<span class="cell-text placeholder">+ add</span>`;
+    case 'next_step': return d.next_step ? `<span class="cell-text next-cell" dir="auto">${escapeHtml(d.next_step)}</span>` : `<span class="cell-text placeholder">+ add</span>`;
+    default:
+      if(col.type==='select'){
+        const vals = splitMulti(d[col.key]);
+        return vals.length ? vals.map(x=>`<span class="owner-chip">${escapeHtml(x)}</span>`).join("") : `<span class="cell-text placeholder">+ choose</span>`;
+      }
+      if(col.type==='date'){
+        return d[col.key] ? `<span class="cell-text">${escapeHtml(d[col.key])}</span>` : `<span class="cell-text placeholder">+ add date</span>`;
+      }
+      return d[col.key] ? `<span class="cell-text" dir="auto">${escapeHtml(d[col.key])}</span>` : `<span class="cell-text placeholder">+ add</span>`;
+  }
+}
+
+function renderTable(list){
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = "";
+  const cols = visibleColumns();
+  if(list.length===0){
+    tbody.innerHTML = `<tr><td colspan="${cols.length+1}" style="text-align:center;color:var(--sub);padding:24px;">No tasks match the current filters.</td></tr>`;
+    return;
+  }
+  list.forEach(d=>{
+    const tr = document.createElement('tr');
+    tr.dataset.id = d.id;
+    if(d.hidden) tr.classList.add('is-hidden-row');
+    const cells = cols.map(col=>{
+      const extra = col.key==='task' ? ' task-cell' : '';
+      return `<td class="editable${extra}" data-field="${escapeHtml(col.key)}">${cellDisplayHtml(col,d)}</td>`;
+    }).join("");
+    tr.innerHTML = cells + `<td class="actions-cell"><button class="insertBtn" title="Insert a new task right after this one" type="button">&#43;</button><button class="hideBtn" title="${d.hidden?'Unhide task':'Hide task'}" type="button">${d.hidden?'Unhide':'Hide'}</button><button class="delBtn" title="Delete task" type="button">&times;</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------- INLINE EDITING ----------
+function afterEditCommit(){
+  persist();
+  refreshFilterOptions();
+  renderStats();
+  applyFilters();
+}
+// used while a popover stays open (multi-select) — saves data + refreshes stats/filters
+// WITHOUT rebuilding the table (which would detach the cell the popover is anchored to)
+function afterDataChangeLight(){
+  persist();
+  refreshFilterOptions();
+  renderStats();
+}
+
+function startEdit(td){
+  if(td.classList.contains('editing')) return;
+  const tr = td.closest('tr');
+  if(!tr) return;
+  const id = Number(tr.dataset.id);
+  const d = DATA.find(x=>x.id===id);
+  if(!d) return;
+  const field = td.dataset.field;
+  const col = getColumn(field) || {key:field, type:'text', label:field};
+  td.classList.add('editing');
+
+  if(col.type==='select'){ openSelectPopover(td, col, d); return; }
+
+  if(col.type==='date'){
+    const input = document.createElement('input');
+    input.type = 'date';
+    input.className = 'cell-input';
+    input.value = (d[field] && /^\d{4}-\d{2}-\d{2}$/.test(d[field])) ? d[field] : '';
+    td.innerHTML = ""; td.appendChild(input); input.focus();
+    let done = false;
+    function commit(){ if(done) return; done = true; d[field] = input.value || null; if(field==='owner'||field==='status') deriveRow(d); afterEditCommit(); }
+    function cancel(){ if(done) return; done = true; td.classList.remove('editing'); applyFilters(); }
+    input.addEventListener('blur', commit);
+    input.addEventListener('keydown', e=>{
+      if(e.key==='Enter'){ input.blur(); }
+      if(e.key==='Escape'){ e.preventDefault(); input.removeEventListener('blur', commit); cancel(); }
+    });
+    return;
+  }
+
+  // text / longtext
+  const isLong = col.type==='longtext';
+  const input = document.createElement(isLong ? 'textarea' : 'input');
+  if(!isLong) input.type = 'text'; else input.rows = 2;
+  input.className = 'cell-input';
+  input.value = d[field] ?? "";
+  td.innerHTML = ""; td.appendChild(input); input.focus(); if(input.select) input.select();
+  let done = false;
+  function commit(){ if(done) return; done = true; const val = input.value.trim(); d[field] = val === "" ? null : val; afterEditCommit(); }
+  function cancel(){ if(done) return; done = true; td.classList.remove('editing'); applyFilters(); }
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e=>{
+    if(e.key==='Enter' && !isLong){ e.preventDefault(); input.blur(); }
+    if(e.key==='Escape'){ e.preventDefault(); input.removeEventListener('blur', commit); cancel(); }
+  });
+}
+
+// ---------- SELECT / DROPDOWN POPOVER (Owner, Status, and any custom dropdown column) ----------
+function closeAnyPopover(){
+  document.querySelectorAll('.select-pop').forEach(p=>{ if(p._cleanup) p._cleanup(); p.remove(); });
+}
+function positionPopover(pop, anchor){
+  const r = anchor.getBoundingClientRect();
+  const top = Math.min(r.bottom+4, window.innerHeight-300);
+  const left = Math.min(Math.max(8, r.left), window.innerWidth-246);
+  pop.style.top = top+'px';
+  pop.style.left = left+'px';
+}
+function openSelectPopover(td, col, d){
+  closeAnyPopover();
+  const pop = document.createElement('div');
+  pop.className = 'select-pop';
+  document.body.appendChild(pop);
+
+  function renderOptions(){
+    const listVals = LISTS[col.listName] || [];
+    const current = splitMulti(d[col.key]);
+    pop.innerHTML = `
+      <div class="sp-options">
+        ${listVals.length ? listVals.map(v=>`
+          <label class="sp-opt">
+            <input type="${col.multi ? 'checkbox' : 'radio'}" name="sp-${escapeHtml(col.key)}" value="${escapeHtml(v)}" ${current.includes(v)?'checked':''}>
+            <span dir="auto">${escapeHtml(v)}</span>
+          </label>
+        `).join("") : `<div class="sp-empty">No options in "${escapeHtml(col.listName)}" yet — add one below.</div>`}
+      </div>
+      <div class="sp-add">
+        <input type="text" class="sp-add-input" placeholder="+ Add new value...">
+        <button type="button" class="sp-add-btn">Add</button>
+      </div>
+    `;
+    positionPopover(pop, td);
+
+    pop.querySelectorAll('.sp-opt input').forEach(inp=>{
+      inp.addEventListener('change', ()=>{
+        const vals = [...pop.querySelectorAll('.sp-opt input:checked')].map(i=>i.value);
+        d[col.key] = vals.length ? vals.join(", ") : null;
+        if(col.key==='owner' || col.key==='status') deriveRow(d);
+        afterDataChangeLight();
+        if(!col.multi) close();
+      });
+    });
+    const addInput = pop.querySelector('.sp-add-input');
+    const addBtn = pop.querySelector('.sp-add-btn');
+    function addValue(){
+      const v = addInput.value.trim();
+      if(!v) return;
+      if(!LISTS[col.listName]) LISTS[col.listName] = [];
+      if(!LISTS[col.listName].includes(v)) LISTS[col.listName].push(v);
+      persistLists();
+      const vals = splitMulti(d[col.key]);
+      if(col.multi){ if(!vals.includes(v)) vals.push(v); } else { vals.length = 0; vals.push(v); }
+      d[col.key] = vals.join(", ");
+      if(col.key==='owner' || col.key==='status') deriveRow(d);
+      afterDataChangeLight();
+      renderOptions();
+      if(!col.multi) close();
+    }
+    addBtn.addEventListener('click', addValue);
+    addInput.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addValue(); } });
+  }
+
+  // closing is the only point where we rebuild the table (applyFilters), since that
+  // would otherwise detach the cell this popover is anchored to while it's still open
+  function close(){
+    document.removeEventListener('mousedown', outsideClick, true);
+    pop.remove();
+    applyFilters();
+  }
+  function outsideClick(e){
+    if(!pop.contains(e.target) && !td.contains(e.target)) close();
+  }
+  pop._cleanup = ()=>document.removeEventListener('mousedown', outsideClick, true);
+  setTimeout(()=>document.addEventListener('mousedown', outsideClick, true), 0);
+
+  renderOptions();
+}
+
+// delegated click handling — reused for both the Table view and the By Project view,
+// since both render the same editable td/data-field markup and survive re-renders
+// (the container node itself is kept, only its innerHTML is replaced)
+function wireEditableContainer(container){
+  container.addEventListener('click', e=>{
+    const insertBtn = e.target.closest('.insertBtn');
+    if(insertBtn){
+      const tr = insertBtn.closest('tr');
+      const id = Number(tr.dataset.id);
+      insertTask(id);
+      return;
+    }
+    const hideBtn = e.target.closest('.hideBtn');
+    if(hideBtn){
+      const tr = hideBtn.closest('tr');
+      const id = Number(tr.dataset.id);
+      const d = DATA.find(x=>x.id===id);
+      if(d){ d.hidden = !d.hidden; afterEditCommit(); }
+      return;
+    }
+    const delBtn = e.target.closest('.delBtn');
+    if(delBtn){
+      const tr = delBtn.closest('tr');
+      const id = Number(tr.dataset.id);
+      if(confirm('Delete this task?')){
+        DATA = DATA.filter(d=>d.id!==id);
+        afterEditCommit();
+      }
+      return;
+    }
+    const cell = e.target.closest('td.editable');
+    if(cell && !cell.classList.contains('editing')) startEdit(cell);
+  });
+}
+wireEditableContainer(document.getElementById('tbody'));
+wireEditableContainer(document.getElementById('projectView'));
+
+// ---------- PROJECT VIEW (editable — same cells/columns as Table view, minus the Project column itself) ----------
+// Groups start collapsed by default; expandedProjects tracks which ones the user opened,
+// so re-rendering (e.g. after editing a cell) doesn't snap an open group shut again.
+let expandedProjects = new Set();
+function renderProjectView(list){
+  const container = document.getElementById('projectView');
+  container.innerHTML = "";
+  const byProj = {};
+  list.forEach(d=>{ (byProj[d.project] = byProj[d.project]||[]).push(d); });
+  const projNames = Object.keys(byProj).sort((a,b)=>a.localeCompare(b));
+  if(projNames.length===0){
+    container.innerHTML = `<div style="text-align:center;color:var(--sub);padding:24px;">No tasks match the current filters.</div>`;
+    return;
+  }
+  const cols = visibleColumns().filter(c=>c.key!=='project');
+  projNames.forEach(pname=>{
+    const tasks = byProj[pname];
+    const done = tasks.filter(t=>t.statuses.includes("Completed")).length;
+    const pct = Math.round(done/tasks.length*100);
+    const group = document.createElement('div');
+    group.className = 'proj-group' + (expandedProjects.has(pname) ? '' : ' collapsed');
+    group.innerHTML = `
+      <div class="proj-head">
+        <span class="caret">&#9660;</span>
+        <span class="pname" dir="auto">${escapeHtml(pname)}</span>
+        <span class="pcount">${done}/${tasks.length} completed</span>
+        <div class="pbar-wrap"><div class="pbar" style="width:${pct}%"></div></div>
+      </div>
+      <div class="proj-body">
+        <table>
+          <tbody>
+            ${tasks.map(d=>`
+              <tr data-id="${d.id}" class="${d.hidden?'is-hidden-row':''}">
+                ${cols.map(col=>{
+                  const extra = col.key==='task' ? ' task-cell' : '';
+                  return `<td class="editable${extra}" data-field="${escapeHtml(col.key)}">${cellDisplayHtml(col,d)}</td>`;
+                }).join("")}
+                <td class="actions-cell"><button class="insertBtn" title="Insert a new task right after this one" type="button">&#43;</button><button class="hideBtn" title="${d.hidden?'Unhide task':'Hide task'}" type="button">${d.hidden?'Unhide':'Hide'}</button><button class="delBtn" title="Delete task" type="button">&times;</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+    group.querySelector('.proj-head').addEventListener('click', ()=>{
+      group.classList.toggle('collapsed');
+      if(group.classList.contains('collapsed')) expandedProjects.delete(pname);
+      else expandedProjects.add(pname);
+    });
+    container.appendChild(group);
+  });
+}
+
+// ---------- KANBAN VIEW ----------
+function renderKanban(list){
+  const cols = document.getElementById('kanbanCols');
+  cols.innerHTML = "";
+  const extra = [...new Set(DATA.flatMap(d=>d.statuses))].filter(s=>!STATUS_ORDER.includes(s)).sort((a,b)=>a.localeCompare(b));
+  const allStatuses = [...STATUS_ORDER, ...extra];
+  allStatuses.forEach(status=>{
+    const items = list.filter(d=>d.primaryStatus===status);
+    const col = document.createElement('div');
+    col.className = 'kcol';
+    col.innerHTML = `<h3><span>${escapeHtml(status)}</span><span class="muted">${items.length}</span></h3>`;
+    items.forEach(d=>{
+      const card = document.createElement('div');
+      card.className = 'kcard';
+      const notes = d.notes ? escapeHtml(d.notes.slice(0,90)) + (d.notes.length>90?'…':'') : "";
+      card.innerHTML = `
+        <div class="kproj" dir="auto">${escapeHtml(d.project||"")}</div>
+        <div class="ktask" dir="auto">${escapeHtml(d.task || "(project-level)")}</div>
+        ${notes ? `<div class="muted" dir="auto" style="font-size:11.5px;">${notes}</div>` : ""}
+        <div class="kmeta">
+          <span dir="auto">${ownerChips(d)}</span>
+          <span>${escapeHtml(d.due||"")}</span>
+        </div>
+      `;
+      col.appendChild(card);
+    });
+    cols.appendChild(col);
+  });
+}
+
+// ---------- MAIN RENDER ----------
+// ---------- UPCOMING (due within 5 days) — collapsible, click a row to jump to it ----------
+const UPCOMING_COLLAPSED_KEY = "mtEventsTrackerUpcomingCollapsed_v1";
+function loadUpcomingCollapsed(){
+  try{ return localStorage.getItem(UPCOMING_COLLAPSED_KEY) === '1'; }
+  catch(e){ return false; }
+}
+let upcomingCollapsed = loadUpcomingCollapsed();
+function persistUpcomingCollapsed(){
+  try{ localStorage.setItem(UPCOMING_COLLAPSED_KEY, upcomingCollapsed ? '1' : '0'); }
+  catch(e){ console.warn("Could not save upcoming panel state", e); }
+}
+function applyUpcomingCollapsedState(){
+  document.getElementById('upcomingPanel').classList.toggle('collapsed', upcomingCollapsed);
+}
+document.getElementById('upcomingHead').addEventListener('click', ()=>{
+  upcomingCollapsed = !upcomingCollapsed;
+  persistUpcomingCollapsed();
+  applyUpcomingCollapsedState();
+});
+
+function renderUpcoming(){
+  const body = document.getElementById('upcomingBody');
+  const countEl = document.getElementById('upcomingCount');
+  const end = addDays(TODAY, 5);
+  const items = DATA
+    .filter(d=>!d.hidden && d.due && /^\d{4}-\d{2}-\d{2}$/.test(d.due))
+    .filter(d=>!d.statuses.includes("Completed") && !d.statuses.includes("Canceled"))
+    .filter(d=>d.due >= TODAY && d.due <= end)
+    .sort((a,b)=> a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+
+  countEl.textContent = items.length ? `${items.length} task${items.length===1?'':'s'}` : "None due soon";
+
+  if(items.length===0){
+    body.innerHTML = `<div class="muted" style="padding:10px 4px;font-size:13px;">No tasks due in the next 5 days.</div>`;
+    return;
+  }
+  body.innerHTML = items.map(d=>{
+    const daysOut = Math.round((new Date(d.due+"T00:00:00") - new Date(TODAY+"T00:00:00")) / 86400000);
+    const dueLabel = daysOut===0 ? "Today" : daysOut===1 ? "Tomorrow" : `In ${daysOut} days`;
+    return `
+      <div class="upcoming-item" data-id="${d.id}">
+        <span class="up-due ${daysOut<=1?'up-urgent':''}">${dueLabel}</span>
+        <span class="up-proj" dir="auto">${escapeHtml(d.project||"")}</span>
+        <span class="up-task" dir="auto">${escapeHtml(d.task||"(project-level)")}</span>
+        <span class="up-owners" dir="auto">${ownerChips(d)}</span>
+        <span class="up-status">${statusBadges(d)}</span>
+      </div>
+    `;
+  }).join("");
+}
+document.getElementById('upcomingBody').addEventListener('click', e=>{
+  const item = e.target.closest('.upcoming-item');
+  if(!item) return;
+  const id = Number(item.dataset.id);
+  const tk = DATA.find(x=>x.id===id); if(tk) pvOpen.add(tk.project);
+  state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false; state.sortKey=null;
+  document.getElementById('search').value=""; fProject.value=""; fOwner.value=""; fStatus.value="";
+  document.querySelectorAll('#dataTable thead th').forEach(t=>t.classList.remove('sorted','sorted-asc'));
+  setView('table');
+  setTimeout(()=>{
+    const row = document.querySelector(`tr[data-id="${id}"]`);
+    if(row){
+      row.scrollIntoView({behavior:'smooth', block:'center'});
+      row.classList.add('flash-highlight');
+      setTimeout(()=>row.classList.remove('flash-highlight'), 1500);
+    }
+  }, 60);
+});
+
+// ---------- WORKLOAD BY OWNER — open tasks per person, overdue shown in red; click a row to filter ----------
+const WORKLOAD_COLLAPSED_KEY = "mtEventsTrackerWorkloadCollapsed_v1";
+let workloadCollapsed = (function(){ try{ return localStorage.getItem(WORKLOAD_COLLAPSED_KEY)==='1'; }catch(e){ return false; } })();
+function applyWorkloadCollapsedState(){
+  document.getElementById('workloadPanel').classList.toggle('collapsed', workloadCollapsed);
+}
+// the panel stays out of the way until you pick "Workload by owner" in the ☰ menu (remembered per device)
+const WORKLOAD_SHOWN_KEY = "mtEventsTrackerWorkloadShown_v1";
+let workloadShown = (function(){ try{ return localStorage.getItem(WORKLOAD_SHOWN_KEY)==='1'; }catch(e){ return false; } })();
+function applyWorkloadShown(){
+  document.getElementById('workloadPanel').style.display = workloadShown ? '' : 'none';
+  const t = document.getElementById('wlTick'); if(t) t.innerHTML = workloadShown ? '&#10003;' : '';
+}
+function setWorkloadShown(v){
+  workloadShown = v;
+  try{ localStorage.setItem(WORKLOAD_SHOWN_KEY, v ? '1' : '0'); }catch(e){}
+  if(v){ workloadCollapsed = false; try{ localStorage.setItem(WORKLOAD_COLLAPSED_KEY,'0'); }catch(e){} applyWorkloadCollapsedState(); }
+  applyWorkloadShown();
+  if(v) document.getElementById('workloadPanel').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+document.getElementById('workloadItemBtn').addEventListener('click', ()=>{
+  setWorkloadShown(!workloadShown);
+  document.getElementById('statPop').hidden = true;
+  document.getElementById('statMenuBtn').setAttribute('aria-expanded','false');
+});
+applyWorkloadShown();
+document.getElementById('workloadHead').addEventListener('click', ()=>{
+  workloadCollapsed = !workloadCollapsed;
+  try{ localStorage.setItem(WORKLOAD_COLLAPSED_KEY, workloadCollapsed ? '1' : '0'); }catch(e){}
+  applyWorkloadCollapsedState();
+});
+function renderWorkload(){
+  const body = document.getElementById('workloadBody');
+  const sub = document.getElementById('workloadSub');
+  const all = DATA.filter(d=>!d.hidden);
+  const byOwner = {};
+  all.forEach(d=>{
+    const done = d.statuses.includes("Completed");
+    const isOver = !done && !d.statuses.includes("Canceled") && d.due && /^\d{4}-\d{2}-\d{2}$/.test(d.due) && d.due < TODAY;
+    d.owners.forEach(o=>{
+      const r = byOwner[o] = byOwner[o] || {total:0, done:0, over:0};
+      r.total++; if(done) r.done++; if(isOver) r.over++;
+    });
+  });
+  const rows = Object.keys(byOwner).map(name=>({name, ...byOwner[name]})).sort((a,b)=>b.total-a.total || a.name.localeCompare(b.name));
+  sub.textContent = `${all.length} task${all.length===1?'':'s'} in total`;
+  if(!rows.length){
+    body.innerHTML = `<div class="muted" style="font-size:13px;">No tasks yet.</div>`;
+    return;
+  }
+  const max = Math.max(...rows.map(r=>r.total));
+  body.innerHTML = rows.map(r=>{
+    const unassigned = r.name === "Unassigned";
+    const wTotal = r.total / max * 100;
+    const wDone = r.done / r.total * 100, wOver = r.over / r.total * 100;
+    return `<div class="wl-row${state.owner===r.name?' active':''}" ${unassigned?'':`data-owner="${escapeHtml(r.name)}"`} title="${unassigned?'':'Click to filter by this owner'}">
+      <span class="wl-name" dir="auto">${escapeHtml(r.name)}</span>
+      <span class="wl-track"><span class="wl-fill" style="width:${wTotal}%"><span class="wl-seg-done" style="width:${wDone}%"></span><span class="wl-seg-over" style="width:${wOver}%"></span></span></span>
+      <span class="wl-num"><span class="wl-done-txt">${r.done} completed</span> · <span class="wl-over-txt">${r.over} overdue</span> · <b>${r.total}</b> total</span>
+    </div>`;
+  }).join("");
+}
+document.getElementById('workloadBody').addEventListener('click', e=>{
+  const row = e.target.closest('.wl-row[data-owner]');
+  if(!row) return;
+  const name = row.dataset.owner;
+  state.owner = (state.owner===name) ? "" : name;
+  fOwner.value = state.owner;
+  applyFilters();
+});
+
+// ---------- CALENDAR VIEW — yearly overview + month detail, built from the same (filtered) tasks ----------
+const CAL_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const CAL_COL = {org:"#bfdbfe", par:"#e5e7eb"};   // light blue = organized, light grey = participation
+let calYear = null, calMonth = null, calLast = [], calOpen = {};
+function calPad(n){ return String(n).padStart(2,'0'); }
+// background for a day (or chip) from the event types on it
+function calBg(types){
+  const o = types.includes('Organized'), p = types.includes('Participation');
+  if(o && p) return `linear-gradient(135deg, ${CAL_COL.org} 50%, ${CAL_COL.par} 50%)`;
+  if(o) return CAL_COL.org;
+  if(p) return CAL_COL.par;
+  return '';   // type not set yet
+}
+function jumpToTask(id){
+  const tk = DATA.find(x=>x.id===id); if(tk) pvOpen.add(tk.project);
+  state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false; state.sortKey=null;
+  document.getElementById('search').value=""; fProject.value=""; fOwner.value=""; fStatus.value="";
+  document.querySelectorAll('#dataTable thead th').forEach(t=>t.classList.remove('sorted','sorted-asc'));
+  setView(tk && pvIsDone(tk.project) ? 'completed' : 'projects');
+  setTimeout(()=>{
+    const row = document.querySelector(`tr[data-id="${id}"]`);
+    if(row){
+      row.scrollIntoView({behavior:'smooth', block:'center'});
+      row.classList.add('flash-highlight');
+      setTimeout(()=>row.classList.remove('flash-highlight'), 1500);
+    }
+  }, 60);
+}
+// open a project (in Projects or Completed, whichever it lives in) and flash its card
+function jumpToProject(name){
+  pvOpen.add(name);
+  pvClearFilters();
+  setView(pvIsDone(name) ? 'completed' : 'projects');
+  setTimeout(()=>{
+    const card = [...document.querySelectorAll('#projectsView .pv-card')].find(c=>c.dataset.name===name);
+    if(card){
+      card.scrollIntoView({behavior:'smooth', block:'center'});
+      card.classList.add('flash-highlight');
+      setTimeout(()=>card.classList.remove('flash-highlight'), 1500);
+    }
+  }, 60);
+}
+// the calendar shows events (projects) on their event date: light blue = organized, light grey = participation
+function renderCalendar(list){
+  calLast = list;
+  const shownNames = pvFilterActive() ? new Set(list.map(d=>d.project)) : null;
+  const by = {};
+  pvNames().forEach(name=>{
+    if(shownNames && !shownNames.has(name)) return;
+    const k = pvDate(name);
+    if(!k || !/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+    (by[k] = by[k] || []).push({name, type: pvMeta(name).type || '', canceled: pvIsCanceled(name)});
+  });
+  if(calYear === null){
+    // first open: land on the month of the event closest to today
+    const t0 = new Date(TODAY+"T00:00:00").getTime();
+    let best = null, bestDiff = Infinity;
+    Object.keys(by).forEach(k=>{
+      const diff = Math.abs(new Date(k+"T00:00:00").getTime() - t0);
+      if(diff < bestDiff){ bestDiff = diff; best = k; }
+    });
+    const base = best || TODAY;
+    calYear = Number(base.slice(0,4)); calMonth = Number(base.slice(5,7)) - 1;
+  }
+  let year = '';
+  for(let m=0;m<12;m++){
+    const f = new Date(calYear,m,1).getDay(), n = new Date(calYear,m+1,0).getDate();
+    let cells = ["S","M","T","W","T","F","S"].map(x=>`<span class="cal-h">${x}</span>`).join("");
+    for(let i=0;i<f;i++) cells += '<span></span>';
+    for(let d=1;d<=n;d++){
+      const k = `${calYear}-${calPad(m+1)}-${calPad(d)}`, L = by[k];
+      const live = L ? L.filter(r=>!r.canceled) : [];
+      const bg = live.length ? calBg(live.map(r=>r.type)) : '';
+      const cls = L ? (live.length ? (bg ? ' t' : ' t untyped') : ' t cx') : '';
+      cells += `<span class="cal-d${cls}${k===TODAY?' today':''}"${L?` style="${bg?`background:${bg}`:''}" title="${escapeHtml(L.map(r=>r.name+(r.canceled?' (canceled)':'')).join(', '))}"`:''}>${d}${L && L.length>1 ? `<span class="cal-b">${L.length}</span>` : ''}</span>`;
+    }
+    year += `<div class="cal-mo${m===calMonth?' cur':''}"><h3 data-m="${m}">${CAL_MONTHS[m]}</h3><div class="cal-g">${cells}</div></div>`;
+  }
+  const f = new Date(calYear,calMonth,1).getDay(), n = new Date(calYear,calMonth+1,0).getDate();
+  let mv = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<div class="cal-mh">${x}</div>`).join("");
+  for(let i=0;i<f;i++) mv += '<div></div>';
+  let monthCount = 0;
+  for(let d=1;d<=n;d++){
+    const k = `${calYear}-${calPad(calMonth+1)}-${calPad(d)}`, L = by[k] || [], lim = calOpen[k] ? 999 : 2;
+    monthCount += L.length;
+    let inner = `<div class="cal-n">${d}</div>`;
+    L.slice(0,lim).forEach(r=>{
+      const bg = r.canceled ? '' : calBg([r.type]);
+      inner += `<div class="cal-ch${r.canceled?' canceled':(bg?'':' untyped')}" data-pn="${escapeHtml(r.name)}" dir="auto" style="${bg?`background:${bg}`:''}" title="${escapeHtml(r.name)}${r.canceled?' — canceled':(r.type?' — '+r.type:'')} — click to open">${escapeHtml(r.name)}</div>`;
+    });
+    if(L.length>lim) inner += `<div class="cal-more" data-k="${k}">+${L.length-lim} more</div>`;
+    else if(calOpen[k] && L.length>2) inner += `<div class="cal-more" data-k="${k}">show less</div>`;
+    mv += `<div class="cal-c${k===TODAY?' today':''}">${inner}</div>`;
+  }
+  document.getElementById('calendarView').innerHTML = `
+    <div class="cal-top">
+      <button class="toolBtn" data-act="prev">&lsaquo;</button>
+      <span class="cal-title">${CAL_MONTHS[calMonth]} ${calYear}</span>
+      <button class="toolBtn" data-act="next">&rsaquo;</button>
+      <button class="toolBtn" data-act="today">Today</button>
+      <span class="cal-key"><span><span class="cal-k" style="background:${CAL_COL.org}"></span>Organized</span><span><span class="cal-k" style="background:${CAL_COL.par}"></span>Participation</span><span style="text-decoration:line-through">Canceled</span></span>
+    </div>
+    <div class="cal-year">${year}</div>
+    ${monthCount ? '' : `<div class="cal-empty">No events in ${CAL_MONTHS[calMonth]} ${calYear}.</div>`}
+    <div class="cal-mg">${mv}</div>`;
+}
+document.getElementById('calendarView').addEventListener('click', e=>{
+  const t = e.target;
+  const mh = t.closest('h3[data-m]');
+  if(mh){ calMonth = Number(mh.dataset.m); renderCalendar(calLast); return; }
+  const btn = t.closest('button[data-act]');
+  if(btn){
+    if(btn.dataset.act==='prev'){ calMonth--; if(calMonth<0){ calMonth=11; calYear--; } }
+    else if(btn.dataset.act==='next'){ calMonth++; if(calMonth>11){ calMonth=0; calYear++; } }
+    else { calYear = Number(TODAY.slice(0,4)); calMonth = Number(TODAY.slice(5,7))-1; }
+    renderCalendar(calLast); return;
+  }
+  const more = t.closest('.cal-more');
+  if(more){ calOpen[more.dataset.k] = !calOpen[more.dataset.k]; renderCalendar(calLast); return; }
+  const ch = t.closest('.cal-ch');
+  if(ch){ jumpToProject(ch.dataset.pn); }
+});
+
+// ---------- PROJECTS VIEW — each project once (own lead + event date), its tasks listed underneath ----------
+// Tasks still carry their project name, so every other view, filter and the sync keep working.
+// Renaming a project here renames it on all of its tasks in one go; "+ Add task" creates a task already inside it.
+const PROJECTS_KEY = "mtEventsTrackerProjects_v1";
+function loadProjects(){
+  try{ const s = localStorage.getItem(PROJECTS_KEY); if(s) return JSON.parse(s); }catch(e){ console.warn("Could not read projects", e); }
+  return [];
+}
+let PROJECTS = loadProjects();
+function persistProjects(){
+  try{ localStorage.setItem(PROJECTS_KEY, JSON.stringify(PROJECTS)); }
+  catch(e){ console.warn("Could not save projects", e); }
+}
+const pvOpen = new Set();
+function pvNames(){
+  const set = new Set();
+  PROJECTS.forEach(p=>{ if(p.name) set.add(p.name); });
+  DATA.forEach(d=>{ if(d.project) set.add(d.project); });
+  return [...set].sort((a,b)=>a.localeCompare(b));
+}
+function pvMeta(name){ return PROJECTS.find(p=>p.name===name) || {name, lead:"", date:""}; }
+function pvEnsureMeta(name){
+  let m = PROJECTS.find(p=>p.name===name);
+  if(!m){ m = {name, lead:"", date:""}; PROJECTS.push(m); }
+  return m;
+}
+function pvFilterActive(){ return !!(state.search.trim() || state.project || state.owner || state.status || overdueOnly); }
+function pvClearFilters(){
+  state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false;
+  document.getElementById('search').value=""; fProject.value=""; fOwner.value=""; fStatus.value="";
+}
+const PV_W_KEY = "mtEventsTrackerProjectColWidths_v1";
+let PV_W = Object.assign({type:150, project:220, lead:110, date:140, status:130}, (function(){ try{ return JSON.parse(localStorage.getItem(PV_W_KEY)||'{}'); }catch(e){ return {}; } })());
+PV_W.type = Math.max(150, PV_W.type || 150);   // wide enough for "Participation"
+function pvGridCols(){ return `18px ${PV_W.type}px ${PV_W.project}px ${PV_W.lead}px ${PV_W.date}px ${PV_W.status}px minmax(150px,1fr)`; }
+function pvMinWidth(){ return 18 + PV_W.type + PV_W.project + PV_W.lead + PV_W.date + PV_W.status + 150 + 40 + 24; }
+document.getElementById('projectsView').addEventListener('mousedown', e=>{
+  const rs = e.target.closest('.pv-rs[data-w]');
+  const cr = e.target.closest('.col-resizer[data-pvcol]');
+  if(!rs && !cr) return;
+  e.preventDefault(); e.stopPropagation();
+  const handle = rs || cr, host = document.getElementById('projectsView');
+  const key = rs ? rs.dataset.w : cr.dataset.pvcol;
+  const startX = e.clientX, start = rs ? PV_W[key] : getColWidth(key), min = rs ? (key==='project'?120:key==='type'?150:90) : 60;
+  handle.classList.add('resizing');
+  function move(ev){
+    const w = Math.max(min, Math.round(start + ev.clientX - startX));
+    if(rs){
+      PV_W[key] = w;
+      host.style.setProperty('--pv-cols', pvGridCols());
+      const inner = host.querySelector('.pv-inner'); if(inner) inner.style.minWidth = pvMinWidth()+'px';
+    } else {
+      COL_WIDTHS[key] = w;
+      host.querySelectorAll(`.pv-tt col[data-key="${CSS.escape(key)}"]`).forEach(c=>{ c.style.width = w+'px'; });
+      host.querySelectorAll('.pv-tt').forEach(t=>{
+        let sum = getColWidth('__actions');
+        t.querySelectorAll('col[data-key]').forEach(c=>{ sum += parseInt(c.style.width,10)||0; });
+        t.style.width = sum+'px';
+      });
+    }
+  }
+  function up(){
+    document.removeEventListener('mousemove', move);
+    document.removeEventListener('mouseup', up);
+    handle.classList.remove('resizing');
+    if(rs){ try{ localStorage.setItem(PV_W_KEY, JSON.stringify(PV_W)); }catch(err){} }
+    else persistColWidths();
+  }
+  document.addEventListener('mousemove', move);
+  document.addEventListener('mouseup', up);
+});
+const PV_SORT_KEY = "mtEventsTrackerProjectSort_v1";
+let pvSort = (function(){ try{ return localStorage.getItem(PV_SORT_KEY) || 'date-asc'; }catch(e){ return 'date-asc'; } })();
+const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+// a project's date = its own event date if set, otherwise the latest due date among its tasks
+function pvDate(name){
+  const m = pvMeta(name);
+  if(m.date) return m.date;
+  let best = '';
+  DATA.forEach(d=>{ if(d.project===name && !d.hidden && d.due && ISO_RE.test(d.due) && d.due > best) best = d.due; });
+  return best;
+}
+function pvOverCount(name){
+  return DATA.filter(d=>d.project===name && !d.hidden && !d.statuses.includes("Completed") && !d.statuses.includes("Canceled") && d.due && ISO_RE.test(d.due) && d.due < TODAY).length;
+}
+// a project is finished when it has tasks and every one of them is Completed or Canceled (at least one Completed)
+function pvIsDone(name){
+  const ts = DATA.filter(d=>d.project===name && !d.hidden);
+  return ts.length>0 && ts.every(d=>d.statuses.includes("Completed") || d.statuses.includes("Canceled")) && ts.some(d=>d.statuses.includes("Completed"));
+}
+// project status: its own pick if set, otherwise worked out from its tasks
+function pvAutoStatus(name){
+  const ts = DATA.filter(d=>d.project===name && !d.hidden);
+  if(!ts.length) return "Not started";
+  const has = s=>ts.some(d=>d.statuses.includes(s));
+  if(ts.every(d=>d.statuses.includes("Canceled"))) return "Canceled";
+  if(ts.every(d=>d.statuses.includes("Completed") || d.statuses.includes("Canceled"))) return "Completed";
+  if(has("Stuck")) return "Stuck";
+  if(ts.every(d=>d.statuses.includes("Not started") || !d.statuses.length)) return "Not started";
+  return "WIP";
+}
+// an event is canceled when its Status is set to Canceled, or (if no status is set) every one of its tasks is Canceled
+function pvIsCanceled(name){
+  const own = pvMeta(name).status;            // a status picked on the project itself wins
+  if(own) return own === "Canceled";
+  const ts = DATA.filter(d=>d.project===name && !d.hidden);
+  return ts.length>0 && ts.every(d=>d.statuses.includes("Canceled"));
+}
+// finished projects always sink to the bottom; the chosen sort still applies inside each group
+function pvOrder(names){
+  const sorted = pvOrderBase(names);
+  return [...sorted.filter(n=>!pvIsDone(n)), ...sorted.filter(n=>pvIsDone(n))];
+}
+function pvOrderBase(names){
+  const byName = (a,b)=>a.localeCompare(b);
+  const out = [...names];
+  if(pvSort==='name-asc') return out.sort(byName);
+  if(pvSort==='overdue') return out.sort((a,b)=>pvOverCount(b)-pvOverCount(a) || byName(a,b));
+  const dir = pvSort==='date-desc' ? -1 : 1;
+  return out.sort((a,b)=>{
+    const da = pvDate(a), db = pvDate(b);
+    if(!da && !db) return byName(a,b);
+    if(!da) return 1;            // undated projects always last
+    if(!db) return -1;
+    if(da !== db) return da < db ? -dir : dir;
+    return byName(a,b);
+  });
+}
+function renderProjectsView(list){
+  const c = document.getElementById('projectsView');
+  const doneMode = state.view==='completed';   // Completed tab = only finished projects; Projects tab = only open ones
+  const filt = pvFilterActive();
+  const cols = visibleColumns().filter(x=>x.key!=='project');
+  const owners = LISTS.Owner || [];
+  let html = `<div class="pv-top">${doneMode ? '' : '<button class="toolBtn primary" id="pvNew" type="button">+ New project</button>'}
+    <label style="font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:6px;">Sort by
+      <select id="pvSort" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff;color:var(--ink);">
+        <option value="date-asc"${pvSort==='date-asc'?' selected':''}>Date: earliest first</option>
+        <option value="date-desc"${pvSort==='date-desc'?' selected':''}>Date: latest first</option>
+        <option value="name-asc"${pvSort==='name-asc'?' selected':''}>Name A–Z</option>
+        <option value="overdue"${pvSort==='overdue'?' selected':''}>Most overdue first</option>
+      </select></label>
+    <span class="pv-key"><span class="cal-k" style="background:#86efac"></span>Completed <span class="cal-k" style="background:#fca5a5;margin-left:8px"></span>Overdue <span class="cal-k" style="background:#d1d5db;margin-left:8px"></span>Other</span></div>
+    <div class="pv-inner" style="min-width:${pvMinWidth()}px"><div class="pv-colhead"><span></span><span class="pv-hc">Type of event<i class="pv-rs" data-w="type" title="Drag to resize"></i></span><span class="pv-hc">Project<i class="pv-rs" data-w="project" title="Drag to resize"></i></span><span class="pv-hc">Lead<i class="pv-rs" data-w="lead" title="Drag to resize"></i></span><span class="pv-hc">Event date<i class="pv-rs" data-w="date" title="Drag to resize"></i></span><span class="pv-hc">Status<i class="pv-rs" data-w="status" title="Drag to resize"></i></span><span>Progress</span></div>`;
+  let shown = 0;
+  pvOrder(pvNames()).forEach(name=>{
+    if(pvIsDone(name) !== doneMode) return;
+    const tasks = list.filter(d=>d.project===name);
+    if(filt && !tasks.length) return;
+    shown++;
+    const all = DATA.filter(d=>d.project===name && !d.hidden);
+    let done = 0, over = 0;
+    all.forEach(d=>{
+      if(d.statuses.includes("Completed")) done++;
+      else if(!d.statuses.includes("Canceled") && d.due && /^\d{4}-\d{2}-\d{2}$/.test(d.due) && d.due < TODAY) over++;
+    });
+    const n = all.length, m = pvMeta(name), open = pvOpen.has(name), en = escapeHtml(name);
+    const leadOpts = '<option value="">Lead…</option>' + [...new Set([...(m.lead && !owners.includes(m.lead) ? [m.lead] : []), ...owners])].map(o=>`<option${o===m.lead?' selected':''}>${escapeHtml(o)}</option>`).join("");
+    const colgroup = '<colgroup>' + cols.map(x=>`<col data-key="${escapeHtml(x.key)}" style="width:${getColWidth(x.key)}px">`).join("") + `<col style="width:${getColWidth('__actions')}px"></colgroup>`;
+    const tw = cols.reduce((s,x)=>s+getColWidth(x.key),0) + getColWidth('__actions');
+    const thead = '<thead><tr>' + cols.map(x=>`<th>${escapeHtml(x.label)}<span class="col-resizer" data-pvcol="${escapeHtml(x.key)}" title="Drag to resize"></span></th>`).join("") + '<th></th></tr></thead>';
+    const rows = tasks.map(d=>`<tr data-id="${d.id}" class="${d.hidden?'is-hidden-row':''}">${cols.map(col=>`<td class="editable${col.key==='task'?' task-cell':''}" data-field="${escapeHtml(col.key)}">${cellDisplayHtml(col,d)}</td>`).join("")}<td class="actions-cell"><button class="insertBtn" title="Insert a new task right after this one" type="button">&#43;</button><button class="hideBtn" title="${d.hidden?'Unhide task':'Hide task'}" type="button">${d.hidden?'Unhide':'Hide'}</button><button class="delBtn" title="Delete task" type="button">&times;</button></td></tr>`).join("");
+    html += `<div class="pv-card${open?'':' collapsed'}" data-name="${en}">
+      <div class="pv-head" data-tog="1"><span class="caret">&#9660;</span>
+        <select data-pn="${en}" data-f="type" title="Type of event"><option value="">Type…</option><option value="Organized"${m.type==='Organized'?' selected':''}>Organized</option><option value="Participation"${m.type==='Participation'?' selected':''}>Participation</option></select>
+        <input class="pv-name" dir="auto" value="${en}" data-pn="${en}" data-f="name" title="Rename project">
+        <select data-pn="${en}" data-f="lead">${leadOpts}</select>
+        <div><input type="date" class="${!m.date && pvDate(name) ? 'pv-derived' : ''}" value="${escapeHtml(m.date || pvDate(name) || '')}" data-pn="${en}" data-f="date"></div>
+        <div><select data-pn="${en}" data-f="status" class="${m.status?'':'pv-derived'}" title="Project status — leave on Auto to follow its tasks"><option value="">Auto: ${escapeHtml(pvAutoStatus(name))}</option>${[...new Set([...(m.status && !(LISTS.Status||[]).includes(m.status) ? [m.status] : []), ...(LISTS.Status||[])])].map(s=>`<option value="${escapeHtml(s)}"${s===m.status?' selected':''}>${escapeHtml(s)}</option>`).join("")}</select></div>
+        <div><div class="pv-bar"><span style="width:${n?done/n*100:0}%;background:#86efac"></span><span style="width:${n?over/n*100:0}%;background:#fca5a5"></span></div><div class="pv-cap">${done}/${n} completed${over?` · ${over} overdue`:''}</div></div>
+      </div>
+      <div class="pv-body">
+        ${tasks.length ? `<div style="overflow-x:auto;"><table class="pv-tt" style="width:${tw}px">${colgroup}${thead}<tbody>${rows}</tbody></table></div>` : `<div class="cal-empty">${filt?'No matching tasks.':'No tasks yet.'}</div>`}
+        <button class="toolBtn pv-add" type="button" data-pn="${en}" style="margin-top:8px;">+ Add task to this project</button>
+      </div></div>`;
+  });
+  if(!shown) html += `<div class="cal-empty">${doneMode ? (filt ? 'No completed projects match the current filters.' : 'No completed projects yet — a project moves here once all its tasks are completed.') : 'No projects match the current filters.'}</div>`;
+  html += '</div>';
+  c.innerHTML = html;
+  c.style.setProperty('--pv-cols', pvGridCols());
+}
+function calLastProjects(){ return getFiltered(); }
+function pvRename(oldName, newName){
+  newName = (newName||"").trim();
+  if(!newName || newName===oldName) return;
+  DATA.forEach(d=>{ if(d.project===oldName) d.project = newName; });
+  const m = PROJECTS.find(p=>p.name===oldName);
+  if(m){
+    if(PROJECTS.some(p=>p.name===newName)) PROJECTS = PROJECTS.filter(p=>p!==m); else m.name = newName;
+  }
+  if(pvOpen.has(oldName)){ pvOpen.delete(oldName); pvOpen.add(newName); }
+  persistProjects();
+  afterEditCommit();
+}
+function pvNewProject(){
+  let name = "New project", i = 2;
+  const taken = pvNames();
+  while(taken.includes(name)) name = "New project " + (i++);
+  PROJECTS.push({name, lead:"", date:""});
+  pvOpen.add(name);
+  persistProjects();
+  pvClearFilters();
+  applyFilters();
+  setTimeout(()=>{
+    const inp = [...document.querySelectorAll('#projectsView .pv-name')].find(x=>x.dataset.pn===name);
+    if(inp){ inp.scrollIntoView({behavior:'smooth', block:'center'}); inp.focus(); inp.select(); }
+  }, 60);
+}
+function pvAddTask(name){
+  const blank = {id: nextId};
+  COLUMNS.forEach(c=>{ blank[c.key] = null; });
+  blank.project = name;
+  blank.task = "New task";
+  let idx = -1;
+  DATA.forEach((d,i)=>{ if(d.project===name) idx = i; });
+  const d = buildRecord(blank, nextId);
+  nextId++;
+  if(idx === -1) DATA.push(d); else DATA.splice(idx+1, 0, d);
+  pvOpen.add(name);
+  pvClearFilters();
+  afterEditCommit();
+  setTimeout(()=>{
+    const row = document.querySelector(`#projectsView tr[data-id="${d.id}"]`);
+    if(row){
+      row.scrollIntoView({behavior:'smooth', block:'center'});
+      const td = row.querySelector('td[data-field="task"]');
+      if(td) startEdit(td);
+    }
+  }, 60);
+}
+wireEditableContainer(document.getElementById('projectsView'));
+document.getElementById('projectsView').addEventListener('click', e=>{
+  if(e.target.closest('#pvNew')){ pvNewProject(); return; }
+  const add = e.target.closest('.pv-add');
+  if(add){ pvAddTask(add.dataset.pn); return; }
+  if(e.target.closest('input,select,button')) return;
+  const head = e.target.closest('.pv-head');
+  if(head){
+    const card = head.closest('.pv-card'), name = card.dataset.name;
+    card.classList.toggle('collapsed');
+    if(card.classList.contains('collapsed')) pvOpen.delete(name); else pvOpen.add(name);
+  }
+});
+document.getElementById('projectsView').addEventListener('change', e=>{
+  const el = e.target;
+  if(el.id === 'pvSort'){
+    pvSort = el.value;
+    try{ localStorage.setItem(PV_SORT_KEY, pvSort); }catch(err){}
+    renderProjectsView(calLastProjects());
+    return;
+  }
+  if(!el.dataset || el.dataset.pn === undefined) return;
+  const name = el.dataset.pn, f = el.dataset.f;
+  if(f==='name'){ pvRename(name, el.value); return; }
+  const m = pvEnsureMeta(name);
+  m[f] = el.value;
+  persistProjects();
+  applyFilters();
+});
+
+function applyFilters(){
+  let list = getFiltered();
+  list = sortList(list);
+  document.getElementById('countLine').textContent = `Showing ${list.length} of ${DATA.length} tasks` + (overdueOnly ? " — overdue only" : "");
+
+  document.getElementById('tableView').style.display = state.view==='table' ? '' : 'none';
+  document.getElementById('projectView').style.display = state.view==='project' ? '' : 'none';
+  document.getElementById('kanbanView').style.display = state.view==='kanban' ? '' : 'none';
+  document.getElementById('calendarView').style.display = state.view==='calendar' ? '' : 'none';
+  document.getElementById('projectsView').style.display = (state.view==='projects' || state.view==='completed') ? '' : 'none';
+
+  if(state.view==='table') renderTable(list);
+  else if(state.view==='project') renderProjectView(list);
+  else if(state.view==='calendar') renderCalendar(list);
+  else if(state.view==='projects' || state.view==='completed') renderProjectsView(list);
+  else renderKanban(list);
+
+  renderUpcoming();
+  renderWorkload();
+  renderStats();   // keeps the stat cards (e.g. Organized / Participation) in step with every edit
+
+  // update stat card active state
+  document.querySelectorAll('.stat').forEach(el=>{
+    const k = el.dataset.key;
+    const active = (k===state.status && k!=="__all" && k!=="__overdue") || (k==="__overdue" && overdueOnly);
+    el.classList.toggle('active', active);
+  });
+}
+
+// ---------- EVENTS ----------
+document.getElementById('search').addEventListener('input', e=>{ state.search = e.target.value; applyFilters(); });
+fProject.addEventListener('change', e=>{ state.project = e.target.value; applyFilters(); });
+fOwner.addEventListener('change', e=>{ state.owner = e.target.value; applyFilters(); });
+fStatus.addEventListener('change', e=>{ state.status = e.target.value; applyFilters(); });
+document.getElementById('clearFilters').addEventListener('click', ()=>{
+  state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false;
+  document.getElementById('search').value="";
+  fProject.value=""; fOwner.value=""; fStatus.value="";
+  applyFilters();
+});
+function setView(name){
+  if(name==='table' || name==='project') name = 'projects';   // the old Table / By Project tabs were removed
+  document.querySelectorAll('.views button').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  state.view = name;
+  const kt = document.getElementById('kbTick'); if(kt) kt.innerHTML = name==='kanban' ? '&#10003;' : '';
+  applyFilters();
+}
+document.querySelectorAll('.views button').forEach(btn=>{
+  btn.addEventListener('click', ()=>setView(btn.dataset.view));
+});
+// Kanban lives in the ☰ menu now
+document.getElementById('kanbanItemBtn').addEventListener('click', ()=>{
+  setView('kanban');
+  document.getElementById('statPop').hidden = true;
+  document.getElementById('statMenuBtn').setAttribute('aria-expanded','false');
+});
+
+// ---------- ADD / INSERT TASK ----------
+// afterId: null appends to the end (toolbar "+ Add Task"); an id inserts the new
+// task immediately after that row in DATA's order, so it lands exactly where you
+// clicked "+" instead of jumping to the bottom. project defaults to the row it
+// was inserted after, since you're usually adding another task to that same project.
+function insertTask(afterId){
+  const blank = {id: nextId};
+  COLUMNS.forEach(c=>{ blank[c.key] = null; });
+  blank.project = "New Project";
+  blank.task = "New Task";
+  let insertAt = -1;
+  if(afterId !== null){
+    const idx = DATA.findIndex(x=>x.id===afterId);
+    if(idx !== -1){
+      insertAt = idx + 1;
+      blank.project = DATA[idx].project;
+    }
+  }
+  const d = buildRecord(blank, nextId);
+  nextId++;
+  if(insertAt === -1) DATA.push(d); else DATA.splice(insertAt, 0, d);
+  // clear any active sort/filters so the new row shows up exactly where it was inserted
+  state.sortKey = null;
+  state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false;
+  document.getElementById('search').value=""; fProject.value=""; fOwner.value=""; fStatus.value="";
+  document.querySelectorAll('#dataTable thead th').forEach(t=>t.classList.remove('sorted','sorted-asc'));
+  pvOpen.add(d.project);
+  afterEditCommit();
+  if(state.view==='kanban' || state.view==='calendar' || state.view==='completed') setView('projects');   // a new task re-opens its project
+  setTimeout(()=>{
+    const row = document.querySelector(`#projectsView tr[data-id="${d.id}"]`) || document.querySelector(`tr[data-id="${d.id}"]`);
+    if(row){
+      row.scrollIntoView({behavior:'smooth', block:'center'});
+      const td = row.querySelector('td[data-field="task"]') || row.querySelector('td[data-field="project"]');
+      if(td) startEdit(td);
+    }
+  }, 60);
+}
+document.getElementById('addTaskBtn').addEventListener('click', ()=>insertTask(null));
+
+// ---------- EXPORT ----------
+function csvEscape(v){
+  if(v===null || v===undefined) return "";
+  const s = String(v).replace(/"/g,'""');
+  return /[",\n]/.test(s) ? `"${s}"` : s;
+}
+function downloadBlob(content, filename, mime){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+document.getElementById('exportCsvBtn').addEventListener('click', ()=>{
+  const keys = COLUMNS.map(c=>c.key);
+  const header = COLUMNS.map(c=>csvEscape(c.label)).join(",");
+  const rows = [header].concat(DATA.map(d=>keys.map(k=>csvEscape(d[k])).join(",")));
+  downloadBlob(rows.join("\n"), 'mt-events-tracker.csv', 'text/csv');
+});
+document.getElementById('exportJsonBtn').addEventListener('click', ()=>{
+  const keys = COLUMNS.map(c=>c.key);
+  const clean = DATA.map(d=>{ const o={}; keys.forEach(k=>o[k]=d[k]); return o; });
+  downloadBlob(JSON.stringify(clean, null, 2), 'mt-events-tracker.json', 'application/json');
+});
+
+// ---------- MODAL HELPER (Manage Lists / Add Column) ----------
+function escCloseHandler(e){ if(e.key==='Escape') closeModal(); }
+function closeModal(){
+  const m = document.getElementById('activeModal');
+  if(m) m.remove();
+  document.removeEventListener('keydown', escCloseHandler);
+}
+function openModal(title, bodyHtml, onMount){
+  closeModal();
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'activeModal';
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-head"><h2>${escapeHtml(title)}</h2><button class="modal-close" type="button">&times;</button></div>
+      <div class="modal-body">${bodyHtml}</div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.querySelector('.modal-close').addEventListener('click', closeModal);
+  overlay.addEventListener('mousedown', e=>{ if(e.target===overlay) closeModal(); });
+  document.addEventListener('keydown', escCloseHandler);
+  if(onMount) onMount(overlay);
+}
+
+// ---------- MANAGE LISTS ----------
+function manageListsBody(){
+  const names = Object.keys(LISTS);
+  return names.map(name=>`
+    <div class="ml-list">
+      <div class="ml-list-head">
+        <strong dir="auto">${escapeHtml(name)}</strong>
+        ${(name!=='Owner' && name!=='Status') ? `<button type="button" class="toolBtn danger ml-del-list" data-list="${escapeHtml(name)}">Delete list</button>` : ''}
+      </div>
+      <div class="ml-chips">
+        ${LISTS[name].length ? LISTS[name].map(v=>`<span class="ml-chip" dir="auto">${escapeHtml(v)}<button type="button" class="ml-chip-x" data-list="${escapeHtml(name)}" data-val="${escapeHtml(v)}">&times;</button></span>`).join("") : '<span class="muted" style="font-size:12px;">No values yet</span>'}
+      </div>
+      <div class="ml-add">
+        <input type="text" class="ml-add-input" data-list="${escapeHtml(name)}" placeholder="Add value to ${escapeHtml(name)}...">
+        <button type="button" class="toolBtn ml-add-btn" data-list="${escapeHtml(name)}">Add</button>
+      </div>
+    </div>
+  `).join("") + `
+    <div class="ml-newlist">
+      <input type="text" id="newListName" placeholder="New list name (e.g. Priority, Location)">
+      <button type="button" class="toolBtn primary" id="createListBtn">+ Create List</button>
+    </div>
+  `;
+}
+function wireManageListsEvents(overlay){
+  overlay.querySelectorAll('.ml-chip-x').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const list = btn.dataset.list, val = btn.dataset.val;
+      const inUse = DATA.some(d=>COLUMNS.some(c=>c.listName===list && splitMulti(d[c.key]).includes(val)));
+      if(inUse && !confirm(`"${val}" is used on one or more tasks. Remove it from "${list}" anyway? (existing task values are left as-is)`)) return;
+      LISTS[list] = LISTS[list].filter(v=>v!==val);
+      persistLists();
+      refreshOpenManageLists();
+      applyFilters();
+    });
+  });
+  overlay.querySelectorAll('.ml-add-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const list = btn.dataset.list;
+      const input = overlay.querySelector(`.ml-add-input[data-list="${CSS.escape(list)}"]`);
+      const v = input.value.trim();
+      if(!v) return;
+      if(!LISTS[list].includes(v)) LISTS[list].push(v);
+      persistLists();
+      refreshOpenManageLists();
+    });
+  });
+  overlay.querySelectorAll('.ml-add-input').forEach(inp=>{
+    inp.addEventListener('keydown', e=>{
+      if(e.key==='Enter'){ e.preventDefault(); overlay.querySelector(`.ml-add-btn[data-list="${CSS.escape(inp.dataset.list)}"]`).click(); }
+    });
+  });
+  overlay.querySelectorAll('.ml-del-list').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const list = btn.dataset.list;
+      const usedBy = COLUMNS.find(c=>c.listName===list);
+      if(usedBy){ alert(`Can't delete "${list}" — it's used by the "${usedBy.label}" column. Remove that column first.`); return; }
+      if(confirm(`Delete the list "${list}"?`)){
+        delete LISTS[list];
+        persistLists();
+        refreshOpenManageLists();
+      }
+    });
+  });
+  const createBtn = overlay.querySelector('#createListBtn');
+  if(createBtn){
+    createBtn.addEventListener('click', ()=>{
+      const nameInput = overlay.querySelector('#newListName');
+      const name = nameInput.value.trim();
+      if(!name) return;
+      if(LISTS[name]){ alert('A list with that name already exists.'); return; }
+      LISTS[name] = [];
+      persistLists();
+      refreshOpenManageLists();
+    });
+  }
+}
+function refreshOpenManageLists(){
+  const overlay = document.getElementById('activeModal');
+  if(!overlay) return;
+  overlay.querySelector('.modal-body').innerHTML = manageListsBody();
+  wireManageListsEvents(overlay);
+}
+document.getElementById('manageListsBtn').addEventListener('click', ()=>{
+  openModal('Manage Dropdown Lists', manageListsBody(), overlay=>wireManageListsEvents(overlay));
+});
+
+// ---------- OWNER COLORS MANAGER ----------
+function ownerColorsBody(){
+  const owners = [...new Set([...(LISTS.Owner||[]), ...DATA.flatMap(d=>d.owners)])]
+    .filter(o=>o && o!=="Unassigned").sort((a,b)=>a.localeCompare(b));
+  if(!owners.length){
+    return `<div class="muted" style="font-size:13px;">No owners yet — add some via "Manage Lists" first.</div>`;
+  }
+  return owners.map(o=>{
+    const c = getOwnerColor(o);
+    return `
+      <div class="oc-row">
+        <span class="owner-chip" style="background:${c.bg};color:${c.text};" dir="auto">${escapeHtml(o)}</span>
+        <input type="color" class="oc-picker" data-owner="${escapeHtml(o)}" value="${c.bg}" title="Choose a color for ${escapeHtml(o)}">
+        <button type="button" class="toolBtn oc-reset" data-owner="${escapeHtml(o)}">Reset</button>
+      </div>
+    `;
+  }).join("");
+}
+function wireOwnerColorsEvents(overlay){
+  overlay.querySelectorAll('.oc-picker').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const name = inp.dataset.owner;
+      const bg = inp.value;
+      OWNER_COLORS[name] = { bg, text: contrastText(bg) };
+      persistOwnerColors();
+      refreshOpenOwnerColors();
+      applyFilters();
+    });
+  });
+  overlay.querySelectorAll('.oc-reset').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const name = btn.dataset.owner;
+      delete OWNER_COLORS[name];
+      getOwnerColor(name); // re-assigns the next palette color and persists it
+      refreshOpenOwnerColors();
+      applyFilters();
+    });
+  });
+}
+function refreshOpenOwnerColors(){
+  const overlay = document.getElementById('activeModal');
+  if(!overlay) return;
+  overlay.querySelector('.modal-body').innerHTML = ownerColorsBody();
+  wireOwnerColorsEvents(overlay);
+}
+document.getElementById('ownerColorsBtn').addEventListener('click', ()=>{
+  openModal('Owner Colors', ownerColorsBody(), overlay=>wireOwnerColorsEvents(overlay));
+});
+
+// ---------- COLUMNS MANAGER (show/hide any column, remove custom ones) ----------
+function columnsManagerBody(){
+  return COLUMNS.map(c=>`
+    <label class="col-manage-row">
+      <input type="checkbox" class="col-vis-toggle" data-col="${escapeHtml(c.key)}" ${c.hidden ? '' : 'checked'}>
+      <span dir="auto" style="flex:1;">${escapeHtml(c.label)}${c.builtin ? '' : ' <span class="muted" style="font-size:11px;">(custom)</span>'}</span>
+      ${!c.builtin ? `<button type="button" class="toolBtn danger col-remove-btn" data-col="${escapeHtml(c.key)}">Remove</button>` : ''}
+    </label>
+  `).join("");
+}
+function wireColumnsManagerEvents(overlay){
+  overlay.querySelectorAll('.col-vis-toggle').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      const col = getColumn(cb.dataset.col);
+      if(col){
+        col.hidden = !cb.checked;
+        persistColumns();
+        renderTableHead();
+        applyFilters();
+      }
+    });
+  });
+  overlay.querySelectorAll('.col-remove-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const key = btn.dataset.col;
+      const col = getColumn(key);
+      if(confirm(`Remove the "${col ? col.label : key}" column? Any values already entered in it are kept in your data until you Export or Reset.`)){
+        COLUMNS = COLUMNS.filter(c=>c.key!==key);
+        persistColumns();
+        renderTableHead();
+        applyFilters();
+        refreshOpenColumnsManager();
+      }
+    });
+  });
+}
+function refreshOpenColumnsManager(){
+  const overlay = document.getElementById('activeModal');
+  if(!overlay) return;
+  overlay.querySelector('.modal-body').innerHTML = columnsManagerBody();
+  wireColumnsManagerEvents(overlay);
+}
+document.getElementById('columnsBtn').addEventListener('click', ()=>{
+  openModal('Columns', columnsManagerBody(), overlay=>wireColumnsManagerEvents(overlay));
+});
+
+// ---------- ADD COLUMN ----------
+function addColumnBody(){
+  const listNames = Object.keys(LISTS);
+  return `
+    <label class="ac-field"><span>Column name</span><input type="text" id="acName" placeholder="e.g. Priority"></label>
+    <label class="ac-field"><span>Field type</span>
+      <select id="acType">
+        <option value="text">Text</option>
+        <option value="longtext">Long text</option>
+        <option value="date">Date</option>
+        <option value="select">Dropdown list</option>
+      </select>
+    </label>
+    <div id="acSelectOpts" style="display:none;">
+      <label class="ac-field"><span>Use list</span>
+        <select id="acListName">
+          ${listNames.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("")}
+          <option value="__new__">+ Create new list…</option>
+        </select>
+      </label>
+      <label class="ac-field" id="acNewListWrap" style="display:none;"><span>New list name</span><input type="text" id="acNewListName" placeholder="e.g. Priority"></label>
+      <label class="ac-check"><input type="checkbox" id="acMulti"> Allow selecting multiple values</label>
+    </div>
+    <button type="button" class="toolBtn primary" id="acSubmit" style="margin-top:4px;">+ Add Column</button>
+  `;
+}
+document.getElementById('addColumnBtn').addEventListener('click', ()=>{
+  openModal('Add Column', addColumnBody(), overlay=>{
+    const typeSel = overlay.querySelector('#acType');
+    const selOptsWrap = overlay.querySelector('#acSelectOpts');
+    const listSel = overlay.querySelector('#acListName');
+    const newListWrap = overlay.querySelector('#acNewListWrap');
+    typeSel.addEventListener('change', ()=>{ selOptsWrap.style.display = typeSel.value==='select' ? '' : 'none'; });
+    if(listSel){
+      listSel.addEventListener('change', ()=>{ newListWrap.style.display = listSel.value==='__new__' ? '' : 'none'; });
+    }
+    overlay.querySelector('#acSubmit').addEventListener('click', ()=>{
+      const name = overlay.querySelector('#acName').value.trim();
+      if(!name){ alert('Please enter a column name.'); return; }
+      const baseKey = 'custom_' + name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+      let key = baseKey || ('custom_col_' + (COLUMNS.length+1));
+      let n = 2;
+      while(COLUMNS.some(c=>c.key===key)){ key = baseKey + '_' + n; n++; }
+      const type = typeSel.value;
+      const col = {key, label:name, type, builtin:false};
+      if(type==='select'){
+        let listName = listSel.value;
+        if(listName==='__new__'){
+          listName = overlay.querySelector('#acNewListName').value.trim();
+          if(!listName){ alert('Please name the new list.'); return; }
+          if(!LISTS[listName]) LISTS[listName] = [];
+          persistLists();
+        }
+        col.listName = listName;
+        col.multi = overlay.querySelector('#acMulti').checked;
+      }
+      COLUMNS.push(col);
+      persistColumns();
+      renderTableHead();
+      setView('projects');
+      closeModal();
+    });
+  });
+});
+
+// ---------- SHARED LIVE SYNC (Supabase) ----------
+// Keeps DATA / COLUMNS / LISTS / title / owner colors in sync across everyone who has
+// this link open, via a small shared Postgres table (polled every few seconds — this
+// page has no build step, so a full realtime SDK isn't usable here). Column widths,
+// stat card layout, and the upcoming-panel collapsed state stay device-local by design.
+const SB_URL = "https://rwyqaeghdqbghkylzwdq.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ3eXFhZWdoZHFiZ2hreWx6d2RxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0ODYyMDYsImV4cCI6MjEwMzA2MjIwNn0.s2n1YIBil-N9qt72VkCf0OVvlZ2r4xaRX-yUbsOk7n4";
+const SB_HEADERS = { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" };
+const SYNC_KEYS = ["data","columns","lists","title","owner_colors","projects"];
+let SYNC_APPLIED_AT = {};
+
+async function sbPush(key, value){
+  try{
+    const now = new Date().toISOString();
+    const res = await fetch(`${SB_URL}/rest/v1/tracker_state`, {
+      method: "POST",
+      headers: Object.assign({}, SB_HEADERS, {Prefer: "resolution=merge-duplicates,return=representation"}),
+      body: JSON.stringify([{key, value, updated_at: now}])
+    });
+    if(res.ok){
+      const rows = await res.json().catch(()=>null);
+      SYNC_APPLIED_AT[key] = (rows && rows[0] && rows[0].updated_at) || now;
+    }
+  }catch(e){ console.warn("Sync push failed for", key, e); }
+}
+const _syncTimers = {};
+function queuePush(key, value){
+  clearTimeout(_syncTimers[key]);
+  _syncTimers[key] = setTimeout(()=>sbPush(key, value), 500);
+}
+
+function fullRerender(){
+  renderTableHead();
+  refreshFilterOptions();
+  renderStats();
+  applyUpcomingCollapsedState();
+  applyFilters();
+}
+
+function applyRemoteRow(row){
+  const key = row.key, value = row.value;
+  if(key === 'data'){
+    DATA = value.map(buildRecord);
+    nextId = DATA.reduce((m,d)=>Math.max(m, d.id+1), 0);
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); }catch(e){}
+  } else if(key === 'columns'){
+    COLUMNS = value;
+    try{ localStorage.setItem(COLUMNS_KEY, JSON.stringify(COLUMNS)); }catch(e){}
+  } else if(key === 'lists'){
+    LISTS = value;
+    try{ localStorage.setItem(LISTS_KEY, JSON.stringify(LISTS)); }catch(e){}
+  } else if(key === 'title'){
+    titleEl.textContent = value;
+    document.title = value;
+    try{ localStorage.setItem(TITLE_KEY, value); }catch(e){}
+  } else if(key === 'projects'){
+    PROJECTS = Array.isArray(value) ? value : [];
+    try{ localStorage.setItem(PROJECTS_KEY, JSON.stringify(PROJECTS)); }catch(e){}
+  } else if(key === 'owner_colors'){
+    OWNER_COLORS = value;
+    try{ localStorage.setItem(OWNER_COLORS_KEY, JSON.stringify(OWNER_COLORS)); }catch(e){}
+  }
+  SYNC_APPLIED_AT[key] = row.updated_at;
+}
+
+async function syncPoll(initial){
+  // don't clobber an in-progress edit or an open modal
+  if(document.querySelector('td.editing')) return false;
+  if(document.getElementById('activeModal')) return false;
+  const ae = document.activeElement;
+  if(ae && ae.closest && ae.closest('#projectsView') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return false;
+  try{
+    const res = await fetch(`${SB_URL}/rest/v1/tracker_state?select=key,value,updated_at&key=in.(${SYNC_KEYS.join(',')})`, {headers: SB_HEADERS});
+    if(!res.ok) return false;
+    const rows = await res.json();
+    let changed = false;
+    rows.forEach(row=>{
+      if(SYNC_APPLIED_AT[row.key] !== row.updated_at){
+        applyRemoteRow(row);
+        changed = true;
+      }
+    });
+    if(changed && !initial) fullRerender();
+    return changed;
+  }catch(e){ console.warn("Sync poll failed", e); return false; }
+}
+
+// wrap the local persist functions so every local edit also pushes to the shared table
+const _persist = persist;
+persist = function(){ _persist(); queuePush('data', DATA); };
+const _persistColumns = persistColumns;
+persistColumns = function(){ _persistColumns(); queuePush('columns', COLUMNS); };
+const _persistLists = persistLists;
+persistLists = function(){ _persistLists(); queuePush('lists', LISTS); };
+const _persistTitle = persistTitle;
+persistTitle = function(t){ _persistTitle(t); queuePush('title', t); };
+const _persistProjects = persistProjects;
+persistProjects = function(){ _persistProjects(); queuePush('projects', PROJECTS); };
+const _persistOwnerColors = persistOwnerColors;
+persistOwnerColors = function(){ _persistOwnerColors(); queuePush('owner_colors', OWNER_COLORS); };
+
+// ---------- INIT ----------
+renderTableHead();
+refreshFilterOptions();
+renderStats();
+applyUpcomingCollapsedState();
+applyWorkloadCollapsedState();
+applyFilters();
+
+
+// ---------- UNDO / REDO (Ctrl/Cmd+Z, Ctrl+Y or Ctrl/Cmd+Shift+Z, and the ↶ ↷ buttons) ----------
+// Every saved edit (tasks, columns, lists, projects, owner colours) takes a snapshot, so one step back restores
+// the whole workspace as it was before that edit. Edits made close together count as one step. Per device, up to 100 steps.
+(function(){
+  const snap = ()=>JSON.stringify({data:DATA, columns:COLUMNS, lists:LISTS, projects:PROJECTS, owner_colors:OWNER_COLORS});
+  let cur = snap(), undo = [], redo = [], lastT = 0, applying = false;
+  const ub = document.getElementById('undoBtn'), rb = document.getElementById('redoBtn');
+  function buttons(){ ub.disabled = !undo.length; rb.disabled = !redo.length; }
+  function record(){
+    if(applying) return;
+    const s = snap(); if(s === cur) return;
+    const now = Date.now();
+    if(now - lastT > 400 || !undo.length){ undo.push(cur); if(undo.length > 100) undo.shift(); }
+    lastT = now; cur = s; redo = []; buttons();
+  }
+  ['persist','persistColumns','persistLists','persistProjects','persistOwnerColors'].forEach(name=>{
+    const orig = window[name];
+    window[name] = function(){ const r = orig.apply(this, arguments); record(); return r; };
+  });
+  // changes arriving from teammates are not undoable: just re-baseline
+  const origRemote = applyRemoteRow;
+  applyRemoteRow = function(row){ origRemote(row); if(!applying) cur = snap(); };
+  function restore(s){
+    applying = true;
+    try{
+      const o = JSON.parse(s);
+      DATA = o.data.map(buildRecord);
+      nextId = DATA.reduce((m,d)=>Math.max(m, d.id+1), 0);
+      COLUMNS = o.columns; LISTS = o.lists; PROJECTS = o.projects; OWNER_COLORS = o.owner_colors;
+      persist(); persistColumns(); persistLists(); persistProjects(); persistOwnerColors();
+      cur = s;
+      fullRerender();
+    } finally { applying = false; }
+  }
+  function doUndo(){ if(!undo.length) return; redo.push(cur); restore(undo.pop()); lastT = 0; buttons(); }
+  function doRedo(){ if(!redo.length) return; undo.push(cur); restore(redo.pop()); lastT = 0; buttons(); }
+  ub.addEventListener('click', doUndo);
+  rb.addEventListener('click', doRedo);
+  document.addEventListener('keydown', e=>{
+    if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if(k!=='z' && k!=='y') return;
+    const t = e.target;
+    // inside a cell or text box, let the browser undo the typing itself
+    if(t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+    if(document.getElementById('activeModal')) return;
+    e.preventDefault();
+    if(k==='y' || (k==='z' && e.shiftKey)) doRedo(); else doUndo();
+  });
+  window.__undo = {undo: doUndo, redo: doRedo, depth: ()=>[undo.length, redo.length]};
+  buttons();
+})();
+
+// pull the shared state (if any) right after first paint, then keep polling for live updates
+(async function initSync(){
+  const gotRemote = await syncPoll(true);
+  if(gotRemote) fullRerender();
+  setInterval(()=>syncPoll(false), 4000);
+})();
+</script>
+</body>
+</html>
