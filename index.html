@@ -373,6 +373,7 @@
           <button class="toolBtn" id="toggleHiddenBtn" type="button">Show Hidden Rows</button>
           <hr>
           <button class="toolBtn" id="manageListsBtn" type="button">Manage Lists</button>
+          <button class="toolBtn" id="manageOwnersBtn" type="button">Manage Owners</button>
           <button class="toolBtn" id="ownerColorsBtn" type="button">Owner Colors</button>
           <hr>
           <button class="toolBtn" id="exportCsvBtn" type="button">Export CSV</button>
@@ -668,7 +669,7 @@ const fStatus = document.getElementById('fStatus');
 function refreshFilterOptions(){
   const curP = fProject.value, curO = fOwner.value, curS = fStatus.value;
   const projects = [...new Set(DATA.map(d=>d.project).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-  const owners = [...new Set(DATA.flatMap(d=>d.owners))].filter(o=>o!=="Unassigned").sort((a,b)=>a.localeCompare(b));
+  const owners = [...new Set([...(LISTS.Owner||[]), ...DATA.flatMap(d=>d.owners)])].filter(o=>o && o!=="Unassigned").sort((a,b)=>a.localeCompare(b));
   const statusVals = [...new Set(DATA.flatMap(d=>d.statuses))].sort((a,b)=>{
     const ia = STATUS_ORDER.indexOf(a), ib = STATUS_ORDER.indexOf(b);
     if(ia===-1 && ib===-1) return a.localeCompare(b);
@@ -1449,6 +1450,7 @@ function renderWorkload(){
       r.total++; if(done) r.done++; if(isOver) r.over++;
     });
   });
+  (LISTS.Owner||[]).forEach(o=>{ if(o && !byOwner[o]) byOwner[o] = {total:0, done:0, over:0}; });
   const rows = Object.keys(byOwner).map(name=>({name, ...byOwner[name]})).sort((a,b)=>b.total-a.total || a.name.localeCompare(b.name));
   sub.textContent = `${all.length} task${all.length===1?'':'s'} in total`;
   if(!rows.length){
@@ -1458,8 +1460,8 @@ function renderWorkload(){
   const max = Math.max(...rows.map(r=>r.total));
   body.innerHTML = rows.map(r=>{
     const unassigned = r.name === "Unassigned";
-    const wTotal = r.total / max * 100;
-    const wDone = r.done / r.total * 100, wOver = r.over / r.total * 100;
+    const wTotal = max ? r.total / max * 100 : 0;
+    const wDone = r.total ? r.done / r.total * 100 : 0, wOver = r.total ? r.over / r.total * 100 : 0;
     return `<div class="wl-row${state.owner===r.name?' active':''}" ${unassigned?'':`data-owner="${escapeHtml(r.name)}"`} title="${unassigned?'':'Click to filter by this owner'}">
       <span class="wl-name" dir="auto">${escapeHtml(r.name)}</span>
       <span class="wl-track"><span class="wl-fill" style="width:${wTotal}%"><span class="wl-seg-done" style="width:${wDone}%"></span><span class="wl-seg-over" style="width:${wOver}%"></span></span></span>
@@ -1767,7 +1769,7 @@ function renderProjectsView(list){
         <input class="pv-name" dir="auto" value="${en}" data-pn="${en}" data-f="name" title="Rename project">
         <select data-pn="${en}" data-f="lead">${leadOpts}</select>
         <div><input type="date" class="${!m.date && pvDate(name) ? 'pv-derived' : ''}" value="${escapeHtml(m.date || pvDate(name) || '')}" data-pn="${en}" data-f="date"></div>
-        <div><select data-pn="${en}" data-f="status" class="${m.status?'':'pv-derived'}" title="Project status — leave on Auto to follow its tasks"><option value="">Auto: ${escapeHtml(pvAutoStatus(name))}</option>${[...new Set([...(m.status && !(LISTS.Status||[]).includes(m.status) ? [m.status] : []), ...(LISTS.Status||[])])].map(s=>`<option value="${escapeHtml(s)}"${s===m.status?' selected':''}>${escapeHtml(s)}</option>`).join("")}</select></div>
+        <div><select data-pn="${en}" data-f="status" class="${m.status?'':'pv-derived'}" title="Project status (optional)"><option value=""></option>${[...new Set([...(m.status && !(LISTS.Status||[]).includes(m.status) ? [m.status] : []), ...(LISTS.Status||[])])].map(s=>`<option value="${escapeHtml(s)}"${s===m.status?' selected':''}>${escapeHtml(s)}</option>`).join("")}</select></div>
         <div><div class="pv-bar"><span style="width:${n?done/n*100:0}%;background:#86efac"></span><span style="width:${n?over/n*100:0}%;background:#fca5a5"></span></div><div class="pv-cap">${done}/${n} completed${over?` · ${over} overdue`:''}</div></div>
       </div>
       <div class="pv-body">
@@ -2141,6 +2143,78 @@ function refreshOpenOwnerColors(){
 }
 document.getElementById('ownerColorsBtn').addEventListener('click', ()=>{
   openModal('Owner Colors', ownerColorsBody(), overlay=>wireOwnerColorsEvents(overlay));
+});
+
+// ---------- MANAGE OWNERS (add / remove owners, set colours) ----------
+function ownersList(){
+  return [...new Set([...(LISTS.Owner||[]), ...DATA.flatMap(d=>d.owners)])]
+    .filter(o=>o && o!=="Unassigned").sort((a,b)=>a.localeCompare(b));
+}
+function manageOwnersBody(){
+  const owners = ownersList();
+  const rows = owners.map(o=>{
+    const c = getOwnerColor(o);
+    const n = DATA.filter(d=>d.owners.includes(o)).length;
+    return `<div class="oc-row">
+      <span class="owner-chip" style="background:${c.bg};color:${c.text};" dir="auto">${escapeHtml(o)}</span>
+      <span class="muted" style="font-size:12px;white-space:nowrap;">${n} task${n===1?'':'s'}</span>
+      <input type="color" class="oc-picker mo-color" data-owner="${escapeHtml(o)}" value="${c.bg}" title="Colour for ${escapeHtml(o)}">
+      <button type="button" class="toolBtn danger mo-del" data-owner="${escapeHtml(o)}">Remove</button>
+    </div>`;
+  }).join("") || '<div class="muted" style="font-size:13px;">No owners yet.</div>';
+  return `<div class="ml-add" style="margin-bottom:14px;">
+      <input type="text" class="ml-add-input" id="moNew" placeholder="New owner name...">
+      <button type="button" class="toolBtn primary" id="moAdd">+ Add owner</button>
+    </div>${rows}`;
+}
+function wireManageOwners(overlay){
+  const add = ()=>{
+    const inp = overlay.querySelector('#moNew'); const v = inp.value.trim();
+    if(!v) return;
+    if(v==="Unassigned"){ alert('"Unassigned" is reserved.'); return; }
+    if(ownersList().some(o=>o.toLowerCase()===v.toLowerCase())){ alert('That owner already exists.'); return; }
+    if(!LISTS.Owner) LISTS.Owner = [];
+    LISTS.Owner.push(v);
+    persistLists(); refreshOpenOwners(); fullRerender();
+  };
+  overlay.querySelector('#moAdd').addEventListener('click', add);
+  overlay.querySelector('#moNew').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); add(); } });
+  overlay.querySelectorAll('.mo-color').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      OWNER_COLORS[inp.dataset.owner] = { bg: inp.value, text: contrastText(inp.value) };
+      persistOwnerColors(); applyFilters();
+      const chip = inp.closest('.oc-row').querySelector('.owner-chip');
+      const c = OWNER_COLORS[inp.dataset.owner]; chip.style.background = c.bg; chip.style.color = c.text;
+    });
+  });
+  overlay.querySelectorAll('.mo-del').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const o = btn.dataset.owner;
+      const used = DATA.filter(d=>d.owners.includes(o));
+      const msg = used.length
+        ? `Remove "${o}"? They will be taken off ${used.length} task${used.length===1?'':'s'} (those tasks keep everything else and show as Unassigned if they have no other owner).`
+        : `Remove "${o}"?`;
+      if(!confirm(msg)) return;
+      LISTS.Owner = (LISTS.Owner||[]).filter(v=>v!==o);
+      if(used.length){
+        used.forEach(d=>{
+          d.owner = splitMulti(d.owner).filter(v=>v!==o).join(", ") || null;
+          deriveRow(d);
+        });
+        persist();
+      }
+      persistLists(); refreshOpenOwners(); fullRerender();
+    });
+  });
+}
+function refreshOpenOwners(){
+  const overlay = document.getElementById('activeModal');
+  if(!overlay) return;
+  overlay.querySelector('.modal-body').innerHTML = manageOwnersBody();
+  wireManageOwners(overlay);
+}
+document.getElementById('manageOwnersBtn').addEventListener('click', ()=>{
+  openModal('Manage Owners', manageOwnersBody(), overlay=>wireManageOwners(overlay));
 });
 
 // ---------- COLUMNS MANAGER (show/hide any column, remove custom ones) ----------
