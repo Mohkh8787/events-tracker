@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
+<script>try{var __t=localStorage.getItem('mt_theme'); if(__t==='light'||__t==='dark') document.documentElement.setAttribute('data-theme',__t);}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MT Events Tracking Platform</title>
@@ -65,6 +66,11 @@
   .stat-pop{min-width:230px;}
   .stat-pop .stat-item{display:flex;justify-content:space-between;align-items:center;width:100%;border:none;background:transparent;padding:9px 10px;border-radius:6px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;text-align:start;}
   .stat-pop .stat-item:hover{background:var(--gray-soft);}
+  .theme-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;font-size:14px;font-weight:600;}
+  .theme-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+  .theme-seg button{border:none;background:transparent;color:var(--sub);padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .theme-seg button.on{background:var(--accent);color:#fff;}
+  html[data-theme="dark"] .theme-seg button.on{color:#06231b;}
   .stat-pop .stat-arrow{color:var(--sub);font-size:12px;}
   #statSub{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;}
   #statSub[hidden]{display:none;}
@@ -323,7 +329,7 @@
   @media (max-width: 1000px){ .stat{width:calc(33.33% - 8px);} }
 
   /* ===== DARK FOCUS THEME ===== */
-  :root{
+  html[data-theme="dark"]{
     color-scheme: dark;
     --bg:#0e1513; --panel:#16201d; --ink:#e8f0ed; --sub:#8fa39c; --line:#24332e;
     --accent:#32d2a0; --accent-soft:rgba(50,210,160,.14);
@@ -336,33 +342,86 @@
     --teal:#2dd4bf; --teal-soft:rgba(45,212,191,.16);
     --dark:#c4d3cd; --dark-soft:#2a3a35;
   }
-  .editable-title input, .undo-btn, .stat-menu-btn, .stat-pop, .controls select, .clearBtn, .toolBtn,
-  td.editable.editing, .select-pop, .modal-box, .ac-field input[type=text], .ac-field select, .kcard,
-  .cal-mo, .cal-c, .pv-card, .pv-head input, .pv-head select, .menu-pop, #pvSort{background:var(--panel) !important;color:var(--ink);}
-  .pv-head input.pv-name{background:transparent !important;}
-  .pv-head input.pv-name:hover, .pv-head input.pv-name:focus{background:var(--gray-soft) !important;}
-  .controls input[type=text], .sp-add-input, .ml-add-input, .ml-newlist input, .cell-input{background:var(--gray-soft);color:var(--ink);border-color:var(--line);}
-  .controls .views button.active{background:var(--accent);color:#06231b;box-shadow:none;}
-  .toolBtn.primary, .sp-add-btn{background:var(--accent) !important;border-color:var(--accent);color:#06231b;}
-  .toolBtn.primary:hover, .sp-add-btn:hover{background:#5fe0b8 !important;}
-  .toolBtn.danger{color:var(--red);}
-  tbody tr:hover, .proj-head:hover, .pv-head:hover{background:rgba(255,255,255,.04);}
-  .undo-btn:hover:not(:disabled), .stat-menu-btn:hover, .toolBtn:hover, .clearBtn:hover{background:var(--gray-soft) !important;}
-  .wl-track .wl-fill, .pv-bar{background:#2a3a35;}
-  .wl-seg-done, .pv-bar span:first-child{background:#32d2a0 !important;}
-  .wl-seg-over, .pv-bar span:nth-child(2){background:#f87171 !important;}
-  .cal-d.untyped{background:transparent !important;color:var(--ink);}
-  .cal-ch.untyped{background:var(--gray-soft);color:var(--ink);border-color:var(--line);}
-  .cal-g .cal-h, .cal-mh, .pv-colhead{color:var(--sub);}
-  .cal-b{background:var(--accent);color:#06231b;}
-  .stat .num, .nm{color:var(--ink);}
-  .modal-overlay{background:rgba(0,0,0,.6);}
-  .stat-pop, .select-pop, .modal-box, .menu-pop{box-shadow:0 12px 32px rgba(0,0,0,.5);}
-  #accessGate{background:var(--bg) !important;}
-  #accessGate > div{background:var(--panel) !important;border-color:var(--line) !important;color:var(--ink);}
-  #accessGate input{background:var(--gray-soft);color:var(--ink);border-color:var(--line);}
-  footer{color:var(--sub);}
-</style>
+  html[data-theme="dark"] .editable-title input,
+  html[data-theme="dark"] .undo-btn,
+  html[data-theme="dark"] .stat-menu-btn,
+  html[data-theme="dark"] .stat-pop,
+  html[data-theme="dark"] .controls select,
+  html[data-theme="dark"] .clearBtn,
+  html[data-theme="dark"] .toolBtn,
+  html[data-theme="dark"] td.editable.editing,
+  html[data-theme="dark"] .select-pop,
+  html[data-theme="dark"] .modal-box,
+  html[data-theme="dark"] .ac-field input[type=text],
+  html[data-theme="dark"] .ac-field select,
+  html[data-theme="dark"] .kcard,
+  html[data-theme="dark"] .cal-mo,
+  html[data-theme="dark"] .cal-c,
+  html[data-theme="dark"] .pv-card,
+  html[data-theme="dark"] .pv-head input,
+  html[data-theme="dark"] .pv-head select,
+  html[data-theme="dark"] .menu-pop,
+  html[data-theme="dark"] #pvSort{background:var(--panel) !important;color:var(--ink);}
+  html[data-theme="dark"] .pv-head input.pv-name{background:transparent !important;}
+  html[data-theme="dark"] .pv-head input.pv-name:hover,
+  html[data-theme="dark"] .pv-head input.pv-name:focus{background:var(--gray-soft) !important;}
+  html[data-theme="dark"] .controls input[type=text],
+  html[data-theme="dark"] .sp-add-input,
+  html[data-theme="dark"] .ml-add-input,
+  html[data-theme="dark"] .ml-newlist input,
+  html[data-theme="dark"] .cell-input{background:var(--gray-soft);color:var(--ink);border-color:var(--line);}
+  html[data-theme="dark"] .controls .views button.active{background:var(--accent);color:#06231b;box-shadow:none;}
+  html[data-theme="dark"] .toolBtn.primary,
+  html[data-theme="dark"] .sp-add-btn{background:var(--accent) !important;border-color:var(--accent);color:#06231b;}
+  html[data-theme="dark"] .toolBtn.primary:hover,
+  html[data-theme="dark"] .sp-add-btn:hover{background:#5fe0b8 !important;}
+  html[data-theme="dark"] .toolBtn.danger{color:var(--red);}
+  html[data-theme="dark"] tbody tr:hover,
+  html[data-theme="dark"] .proj-head:hover,
+  html[data-theme="dark"] .pv-head:hover{background:rgba(255,255,255,.04);}
+  html[data-theme="dark"] .undo-btn:hover:not(:disabled),
+  html[data-theme="dark"] .stat-menu-btn:hover,
+  html[data-theme="dark"] .toolBtn:hover,
+  html[data-theme="dark"] .clearBtn:hover{background:var(--gray-soft) !important;}
+  html[data-theme="dark"] .wl-track .wl-fill,
+  html[data-theme="dark"] .pv-bar{background:#2a3a35;}
+  html[data-theme="dark"] .wl-seg-done,
+  html[data-theme="dark"] .pv-bar span:first-child{background:#32d2a0 !important;}
+  html[data-theme="dark"] .wl-seg-over,
+  html[data-theme="dark"] .pv-bar span:nth-child(2){background:#f87171 !important;}
+  html[data-theme="dark"] .cal-d.untyped{background:transparent !important;color:var(--ink);}
+  html[data-theme="dark"] .cal-ch.untyped{background:var(--gray-soft);color:var(--ink);border-color:var(--line);}
+  html[data-theme="dark"] .cal-g .cal-h,
+  html[data-theme="dark"] .cal-mh,
+  html[data-theme="dark"] .pv-colhead{color:var(--sub);}
+  html[data-theme="dark"] .cal-b{background:var(--accent);color:#06231b;}
+  html[data-theme="dark"] .stat .num,
+  html[data-theme="dark"] .nm{color:var(--ink);}
+  html[data-theme="dark"] .modal-overlay{background:rgba(0,0,0,.6);}
+  html[data-theme="dark"] .stat-pop,
+  html[data-theme="dark"] .select-pop,
+  html[data-theme="dark"] .modal-box,
+  html[data-theme="dark"] .menu-pop{box-shadow:0 12px 32px rgba(0,0,0,.5);}
+  html[data-theme="dark"] #accessGate{background:var(--bg) !important;}
+  html[data-theme="dark"] #accessGate > div{background:var(--panel) !important;border-color:var(--line) !important;color:var(--ink);}
+  html[data-theme="dark"] #accessGate input{background:var(--gray-soft);color:var(--ink);border-color:var(--line);}
+  html[data-theme="dark"] footer{color:var(--sub);}
+
+  /* ===== CLEAN MODERN (LIGHT) THEME ===== */
+  html[data-theme="light"]{
+    color-scheme: light;
+    --bg:#f6f7fb; --panel:#ffffff; --ink:#1b2236; --sub:#6b7488; --line:#e6e9f2;
+    --accent:#4f46e5; --accent-soft:#e0e7ff;
+    --blue:#4f46e5; --blue-soft:#e0e7ff;
+    --green:#10b981; --green-soft:#d1fae5;
+  }
+  html[data-theme="light"] .stat, html[data-theme="light"] .pv-card, html[data-theme="light"] .kcard,
+  html[data-theme="light"] .cal-mo, html[data-theme="light"] .modal-box, html[data-theme="light"] .stat-pop{border-radius:14px;box-shadow:0 1px 2px rgba(20,28,58,.05), 0 6px 18px rgba(20,28,58,.06);}
+  html[data-theme="light"] .controls .views button.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.3);}
+  html[data-theme="light"] .toolBtn.primary, html[data-theme="light"] .sp-add-btn{background:var(--accent);border-color:var(--accent);color:#fff;}
+  html[data-theme="light"] .cal-b{background:var(--accent);color:#fff;}
+  html[data-theme="light"] h1{letter-spacing:-.01em;}
+  </style>
 </head>
 <body>
 <div id="accessGate" style="position:fixed;inset:0;background:#f5f6fa;z-index:9999;display:flex;align-items:center;justify-content:center;">
@@ -419,7 +478,7 @@
           <hr>
           <button class="toolBtn" id="exportCsvBtn" type="button">Export CSV</button>
           <button class="toolBtn" id="exportJsonBtn" type="button">Export JSON</button>
-        </div><button class="stat-item" type="button" id="workloadItemBtn">Workload by owner <span class="stat-arrow" id="wlTick"></span></button><button class="stat-item" type="button" id="kanbanItemBtn">Kanban <span class="stat-arrow" id="kbTick"></span></button><div id="statBox"></div></div>
+        </div><div class="theme-row" id="themeRow"><span>Theme</span><div class="theme-seg"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button></div></div><button class="stat-item" type="button" id="workloadItemBtn">Workload by owner <span class="stat-arrow" id="wlTick"></span></button><button class="stat-item" type="button" id="kanbanItemBtn">Kanban <span class="stat-arrow" id="kbTick"></span></button><div id="statBox"></div></div>
       </div>
     </div>
   </header>
@@ -1958,6 +2017,19 @@ document.getElementById('kanbanItemBtn').addEventListener('click', ()=>{
   document.getElementById('statPop').hidden = true;
   document.getElementById('statMenuBtn').setAttribute('aria-expanded','false');
 });
+
+// ---------- THEME (per device) ----------
+(function(){
+  function cur(){ return document.documentElement.getAttribute('data-theme')==='light' ? 'light' : 'dark'; }
+  function mark(){ document.querySelectorAll('#themeRow [data-th]').forEach(b=>b.classList.toggle('on', b.dataset.th===cur())); }
+  document.querySelectorAll('#themeRow [data-th]').forEach(b=>b.addEventListener('click', e=>{
+    e.stopPropagation();
+    document.documentElement.setAttribute('data-theme', b.dataset.th);
+    try{ localStorage.setItem('mt_theme', b.dataset.th); }catch(_){}
+    mark();
+  }));
+  mark();
+})();
 
 // ---------- ADD / INSERT TASK ----------
 // afterId: null appends to the end (toolbar "+ Add Task"); an id inserts the new
