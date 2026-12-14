@@ -2331,12 +2331,12 @@ document.getElementById('addColumnBtn').addEventListener('click', ()=>{
 // ---------- SHARED LIVE SYNC (Supabase) ----------
 // Keeps DATA / COLUMNS / LISTS / title / owner colors in sync across everyone who has
 // this link open, via a small shared Postgres table (polled every few seconds — this
-// page has no build step, so a full realtime SDK isn't usable here). Column widths,
-// stat card layout, and the upcoming-panel collapsed state stay device-local by design.
+// page has no build step, so a full realtime SDK isn't usable here). View settings (stat cards,
+// column widths, panels, sort) are shared too, through the "ui" row below.
 const SB_URL = "https://rwyqaeghdqbghkylzwdq.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ3eXFhZWdoZHFiZ2hreWx6d2RxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0ODYyMDYsImV4cCI6MjEwMzA2MjIwNn0.s2n1YIBil-N9qt72VkCf0OVvlZ2r4xaRX-yUbsOk7n4";
 const SB_HEADERS = { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" };
-const SYNC_KEYS = ["data","columns","lists","title","owner_colors","projects"];
+const SYNC_KEYS = ["data","columns","lists","title","owner_colors","projects","ui"];
 let SYNC_APPLIED_AT = {};
 
 async function sbPush(key, value){
@@ -2389,6 +2389,8 @@ function applyRemoteRow(row){
   } else if(key === 'owner_colors'){
     OWNER_COLORS = value;
     try{ localStorage.setItem(OWNER_COLORS_KEY, JSON.stringify(OWNER_COLORS)); }catch(e){}
+  } else if(key === 'ui'){
+    applyRemoteUi(value);
   }
   SYNC_APPLIED_AT[key] = row.updated_at;
 }
@@ -2413,6 +2415,37 @@ async function syncPoll(initial){
     if(changed && !initial) fullRerender();
     return changed;
   }catch(e){ console.warn("Sync poll failed", e); return false; }
+}
+
+// ---------- SHARED VIEW SETTINGS (which stat cards show, their order and size, workload panel, column widths, sort...) ----------
+// Everything the team sees is now the same: these settings are pushed as one "ui" row and applied on every device.
+const UI_KEYS = [STAT_LAYOUT_KEY, WORKLOAD_SHOWN_KEY, WORKLOAD_COLLAPSED_KEY, UPCOMING_COLLAPSED_KEY, COL_WIDTHS_KEY, PV_W_KEY, PV_SORT_KEY];
+let uiApplying = false;
+function uiSnapshot(){
+  const o = {};
+  UI_KEYS.forEach(k=>{ try{ const v = localStorage.getItem(k); if(v !== null) o[k] = v; }catch(e){} });
+  return o;
+}
+const _lsSetItem = Storage.prototype.setItem;
+Storage.prototype.setItem = function(k, v){
+  _lsSetItem.call(this, k, v);
+  if(this === window.localStorage && !uiApplying && UI_KEYS.indexOf(k) !== -1) queuePush('ui', uiSnapshot());
+};
+function applyRemoteUi(o){
+  if(!o || typeof o !== 'object') return;
+  uiApplying = true;
+  try{
+    UI_KEYS.forEach(k=>{ if(typeof o[k] === 'string') _lsSetItem.call(localStorage, k, o[k]); });
+    STAT_LAYOUT = loadStatLayout();
+    if(!Array.isArray(STAT_LAYOUT.hidden)) STAT_LAYOUT.hidden = STAT_DEFAULT_HIDDEN.slice();
+    COL_WIDTHS = loadColWidths();
+    upcomingCollapsed = loadUpcomingCollapsed();
+    workloadCollapsed = localStorage.getItem(WORKLOAD_COLLAPSED_KEY) === '1';
+    workloadShown = localStorage.getItem(WORKLOAD_SHOWN_KEY) === '1';
+    try{ Object.assign(PV_W, JSON.parse(localStorage.getItem(PV_W_KEY) || '{}')); PV_W.type = Math.max(150, PV_W.type || 150); }catch(e){}
+    pvSort = localStorage.getItem(PV_SORT_KEY) || 'date-asc';
+    applyWorkloadShown(); applyWorkloadCollapsedState();
+  } finally { uiApplying = false; }
 }
 
 // wrap the local persist functions so every local edit also pushes to the shared table
