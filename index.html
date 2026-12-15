@@ -304,6 +304,9 @@
   .pv-colhead{padding:0 12px 6px;font-size:11px;color:#9ca3af;}
   .pv-card{border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px;overflow:hidden;}
   .pv-head{padding:10px 12px;cursor:pointer;}
+  .pv-sel{display:flex;align-items:center;gap:6px;}
+  .pv-chk, #pvAll{width:15px;height:15px;cursor:pointer;accent-color:var(--accent);margin:0;}
+  .pv-bulk{display:inline-flex;gap:6px;align-items:center;margin-left:8px;font-size:13px;}
   .pv-acts{display:flex;gap:6px;justify-content:flex-end;}
   .pv-acts button{border:1px solid var(--line);background:var(--panel);color:var(--sub);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
   .pv-acts button:hover{background:var(--gray-soft);color:var(--ink);}
@@ -1743,8 +1746,8 @@ function pvClearFilters(){
 const PV_W_KEY = "mtEventsTrackerProjectColWidths_v1";
 let PV_W = Object.assign({type:150, project:220, lead:110, date:140, status:130}, (function(){ try{ return JSON.parse(localStorage.getItem(PV_W_KEY)||'{}'); }catch(e){ return {}; } })());
 PV_W.type = Math.max(150, PV_W.type || 150);   // wide enough for "Participation"
-function pvGridCols(){ return `18px ${PV_W.type}px ${PV_W.project}px ${PV_W.lead}px ${PV_W.date}px ${PV_W.status}px minmax(150px,1fr) 118px`; }
-function pvMinWidth(){ return 18 + PV_W.type + PV_W.project + PV_W.lead + PV_W.date + PV_W.status + 150 + 118 + 40 + 24; }
+function pvGridCols(){ return `44px ${PV_W.type}px ${PV_W.project}px ${PV_W.lead}px ${PV_W.date}px ${PV_W.status}px minmax(150px,1fr) 118px`; }
+function pvMinWidth(){ return 44 + PV_W.type + PV_W.project + PV_W.lead + PV_W.date + PV_W.status + 150 + 118 + 40 + 24; }
 document.getElementById('projectsView').addEventListener('mousedown', e=>{
   const rs = e.target.closest('.pv-rs[data-w]');
   const cr = e.target.closest('.col-resizer[data-pvcol]');
@@ -1854,14 +1857,16 @@ function renderProjectsView(list){
         <option value="name-asc"${pvSort==='name-asc'?' selected':''}>Name A–Z</option>
         <option value="overdue"${pvSort==='overdue'?' selected':''}>Most overdue first</option>
       </select></label>
-    <span class="pv-key"><span class="cal-k" style="background:#86efac"></span>Completed <span class="cal-k" style="background:#fca5a5;margin-left:8px"></span>Overdue <span class="cal-k" style="background:#d1d5db;margin-left:8px"></span>Other</span></div>
-    <div class="pv-inner" style="min-width:${pvMinWidth()}px"><div class="pv-colhead"><span></span><span class="pv-hc">Type of event<i class="pv-rs" data-w="type" title="Drag to resize"></i></span><span class="pv-hc">Project<i class="pv-rs" data-w="project" title="Drag to resize"></i></span><span class="pv-hc">Lead<i class="pv-rs" data-w="lead" title="Drag to resize"></i></span><span class="pv-hc">Event date<i class="pv-rs" data-w="date" title="Drag to resize"></i></span><span class="pv-hc">Status<i class="pv-rs" data-w="status" title="Drag to resize"></i></span><span>Progress</span><span></span></div>`;
+    @@BULK@@<span class="pv-key"><span class="cal-k" style="background:#86efac"></span>Completed <span class="cal-k" style="background:#fca5a5;margin-left:8px"></span>Overdue <span class="cal-k" style="background:#d1d5db;margin-left:8px"></span>Other</span></div>
+    <div class="pv-inner" style="min-width:${pvMinWidth()}px"><div class="pv-colhead"><span class="pv-sel"><input type="checkbox" id="pvAll" title="Select all projects shown"@@ALL@@></span><span class="pv-hc">Type of event<i class="pv-rs" data-w="type" title="Drag to resize"></i></span><span class="pv-hc">Project<i class="pv-rs" data-w="project" title="Drag to resize"></i></span><span class="pv-hc">Lead<i class="pv-rs" data-w="lead" title="Drag to resize"></i></span><span class="pv-hc">Event date<i class="pv-rs" data-w="date" title="Drag to resize"></i></span><span class="pv-hc">Status<i class="pv-rs" data-w="status" title="Drag to resize"></i></span><span>Progress</span><span></span></div>`;
   let shown = 0;
+  pvVisible = [];
   pvOrder(pvNames()).forEach(name=>{
     if(pvIsDone(name) !== doneMode) return;
     const tasks = list.filter(d=>d.project===name);
     if(filt && !tasks.length) return;
     shown++;
+    pvVisible.push(name);
     const all = DATA.filter(d=>d.project===name && !d.hidden);
     let done = 0, over = 0;
     all.forEach(d=>{
@@ -1875,7 +1880,7 @@ function renderProjectsView(list){
     const thead = '<thead><tr>' + cols.map(x=>`<th>${escapeHtml(x.label)}<span class="col-resizer" data-pvcol="${escapeHtml(x.key)}" title="Drag to resize"></span></th>`).join("") + '<th></th></tr></thead>';
     const rows = tasks.map(d=>`<tr data-id="${d.id}" class="${d.hidden?'is-hidden-row':''}">${cols.map(col=>`<td class="editable${col.key==='task'?' task-cell':''}" data-field="${escapeHtml(col.key)}">${cellDisplayHtml(col,d)}</td>`).join("")}<td class="actions-cell"><button class="insertBtn" title="Insert a new task right after this one" type="button">&#43;</button><button class="hideBtn" title="${d.hidden?'Unhide task':'Hide task'}" type="button">${d.hidden?'Unhide':'Hide'}</button><button class="delBtn" title="Delete task" type="button">&times;</button></td></tr>`).join("");
     html += `<div class="pv-card${open?'':' collapsed'}${m.hidden?' pv-hiddencard':''}" data-name="${en}">
-      <div class="pv-head" data-tog="1"><span class="caret">&#9660;</span>
+      <div class="pv-head" data-tog="1"><span class="pv-sel"><input type="checkbox" class="pv-chk" data-pn="${en}" title="Select this project"${pvSel.has(name)?' checked':''}><span class="caret">&#9660;</span></span>
         <select data-pn="${en}" data-f="type" title="Type of event"><option value="">Type…</option><option value="Organized"${m.type==='Organized'?' selected':''}>Organized</option><option value="Participation"${m.type==='Participation'?' selected':''}>Participation</option></select>
         <input class="pv-name" dir="auto" value="${en}" data-pn="${en}" data-f="name" title="Rename project">
         <select data-pn="${en}" data-f="lead">${leadOpts}</select>
@@ -1891,6 +1896,7 @@ function renderProjectsView(list){
   });
   if(!shown) html += `<div class="cal-empty">${doneMode ? (filt ? 'No completed projects match the current filters.' : 'No completed projects yet — a project moves here once all its tasks are completed.') : 'No projects match the current filters.'}</div>`;
   html += '</div>';
+  html = html.replace('@@BULK@@', pvBulkHtml()).replace('@@ALL@@', (pvVisible.length && pvVisible.every(n=>pvSel.has(n))) ? ' checked' : '');
   c.innerHTML = html;
   c.style.setProperty('--pv-cols', pvGridCols());
 }
@@ -1920,6 +1926,35 @@ function pvNewProject(){
     const inp = [...document.querySelectorAll('#projectsView .pv-name')].find(x=>x.dataset.pn===name);
     if(inp){ inp.scrollIntoView({behavior:'smooth', block:'center'}); inp.focus(); inp.select(); }
   }, 60);
+}
+let pvSel = new Set();
+let pvVisible = [];
+function pvSelected(){ return [...pvSel].filter(n=>pvVisible.includes(n)); }
+function pvBulkHtml(){
+  const s = pvSelected();
+  if(!s.length) return '';
+  const allHidden = s.every(n=>pvMeta(n).hidden);
+  return `<span class="pv-bulk"><b>${s.length} selected</b><button type="button" class="toolBtn" id="pvBulkHide">${allHidden?'Unhide':'Hide'}</button><button type="button" class="toolBtn danger" id="pvBulkDel">Delete</button><button type="button" class="toolBtn" id="pvBulkClear">Clear</button></span>`;
+}
+function pvBulkHide(){
+  const s = pvSelected(); if(!s.length) return;
+  const target = !s.every(n=>pvMeta(n).hidden);
+  s.forEach(n=>{ pvEnsureMeta(n).hidden = target; DATA.forEach(d=>{ if(d.project===n) d.hidden = target; }); });
+  pvSel.clear();
+  persistProjects();
+  updateHiddenRowsButton();
+  afterEditCommit();
+}
+function pvBulkDelete(){
+  const s = pvSelected(); if(!s.length) return;
+  const n = DATA.filter(d=>s.includes(d.project)).length;
+  if(!confirm('Delete '+s.length+' project'+(s.length===1?'':'s')+(n?' and their '+n+' task'+(n===1?'':'s'):'')+'?\n\nYou can bring them back right away with Ctrl+Z (Cmd+Z).')) return;
+  for(let i=DATA.length-1;i>=0;i--){ if(s.includes(DATA[i].project)) DATA.splice(i,1); }
+  PROJECTS = PROJECTS.filter(p=>!s.includes(p.name));
+  s.forEach(x=>{ pvOpen.delete(x); pvSel.delete(x); });
+  persistProjects();
+  updateHiddenRowsButton();
+  afterEditCommit();
 }
 function pvToggleHide(name){
   const m = pvEnsureMeta(name);
@@ -1966,6 +2001,9 @@ document.getElementById('projectsView').addEventListener('click', e=>{
   if(e.target.closest('#pvNew')){ pvNewProject(); return; }
   const add = e.target.closest('.pv-add');
   if(add){ pvAddTask(add.dataset.pn); return; }
+  if(e.target.closest('#pvBulkHide')){ pvBulkHide(); return; }
+  if(e.target.closest('#pvBulkDel')){ pvBulkDelete(); return; }
+  if(e.target.closest('#pvBulkClear')){ pvSel.clear(); renderProjectsView(calLastProjects()); return; }
   const hb = e.target.closest('.pv-hide');
   if(hb){ pvToggleHide(hb.dataset.pn); return; }
   const db = e.target.closest('.pv-del');
@@ -1983,6 +2021,16 @@ document.getElementById('projectsView').addEventListener('change', e=>{
   if(el.id === 'pvSort'){
     pvSort = el.value;
     try{ localStorage.setItem(PV_SORT_KEY, pvSort); }catch(err){}
+    renderProjectsView(calLastProjects());
+    return;
+  }
+  if(el.id === 'pvAll'){
+    if(el.checked) pvVisible.forEach(n=>pvSel.add(n)); else pvVisible.forEach(n=>pvSel.delete(n));
+    renderProjectsView(calLastProjects());
+    return;
+  }
+  if(el.classList && el.classList.contains('pv-chk')){
+    if(el.checked) pvSel.add(el.dataset.pn); else pvSel.delete(el.dataset.pn);
     renderProjectsView(calLastProjects());
     return;
   }
