@@ -73,7 +73,8 @@
   .theme-seg button.on{background:var(--accent);color:#fff;}
   html[data-theme="dark"] .theme-seg button.on{color:#06231b;}
   .stat-pop .stat-arrow{color:var(--sub);font-size:12px;}
-  #statSub{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;}
+  #statSub, #pvColsBox{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;}
+  #pvColsBox[hidden]{display:none;}
   #statSub[hidden]{display:none;}
   .stat-pop .stat-pop-title{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub);padding:6px 10px 4px;}
   .stat-pop label{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13.5px;}
@@ -487,7 +488,7 @@
           <hr>
           <button class="toolBtn" id="exportCsvBtn" type="button">Export CSV</button>
           <button class="toolBtn" id="exportJsonBtn" type="button">Export JSON</button>
-        </div><div class="theme-row" id="themeRow"><span>Theme</span><div class="theme-seg"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button></div></div><button class="stat-item" type="button" id="workloadItemBtn">Workload by owner <span class="stat-arrow" id="wlTick"></span></button><button class="stat-item" type="button" id="kanbanItemBtn">Kanban <span class="stat-arrow" id="kbTick"></span></button><div id="statBox"></div></div>
+        </div><button class="stat-item" type="button" id="pvColsItemBtn">Project columns <span class="stat-arrow">&#9656;</span></button><div id="pvColsBox" hidden><label><input type="checkbox" data-pvc="location"> Location</label><label><input type="checkbox" data-pvc="venue"> Venue</label></div><div class="theme-row" id="themeRow"><span>Theme</span><div class="theme-seg"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button></div></div><button class="stat-item" type="button" id="workloadItemBtn">Workload by owner <span class="stat-arrow" id="wlTick"></span></button><button class="stat-item" type="button" id="kanbanItemBtn">Kanban <span class="stat-arrow" id="kbTick"></span></button><div id="statBox"></div></div>
       </div>
     </div>
   </header>
@@ -834,6 +835,8 @@ function renderStats(){
     {key:"Stuck", label:"Stuck / Blocked", num:s.byStatus["Stuck"]||0, color:"var(--red)"},
     {key:"For approval", label:"For Approval", num:s.byStatus["For approval"]||0, color:"var(--amber)"},
     {key:"Completed", label:"Completed Tasks", num:s.byStatus["Completed"]||0, color:"var(--green)"},
+    {key:"__locations", label:"Locations", num:pvDistinctLocations(), color:"var(--accent)"},
+    {key:"__venues", label:"Venues", num:pvDistinctVenues(), color:"var(--accent)"},
     {key:"__organized", label:"Organized", num:pvNames().filter(n=>pvMeta(n).type==='Organized').length, color:"var(--accent)"},
     {key:"__participation", label:"Participation", num:pvNames().filter(n=>pvMeta(n).type==='Participation').length, color:"var(--accent)"},
     {key:"__doneprojects", label:"Completed Projects", num:pvNames().filter(pvIsDone).length, color:"var(--green)"},
@@ -871,7 +874,7 @@ function renderStats(){
     el.addEventListener('click', ()=>{
       if(c.key === "__all"){ state.status=""; fStatus.value=""; }
       else if(c.key === "__overdue"){ toggleOverdueFilter(); return; }
-      else if(c.key === "__projects" || c.key === "__organized" || c.key === "__participation"){ setView('projects'); return; }
+      else if(c.key === "__projects" || c.key === "__organized" || c.key === "__participation" || c.key === "__locations" || c.key === "__venues"){ setView('projects'); return; }
       else if(c.key === "__doneprojects"){ setView('completed'); return; }
       else if(c.key === "__week" || c.key === "__unassigned"){ return; }
       else { state.status = (state.status===c.key) ? "" : c.key; fStatus.value = state.status; }
@@ -1724,6 +1727,18 @@ function persistProjects(){
   catch(e){ console.warn("Could not save projects", e); }
 }
 const pvOpen = new Set();
+function pvNorm(s){ return String(s||'').toLowerCase().replace(/\s+/g,' ').trim(); }
+// Locations: every distinct city counts once, no matter how many projects use it. "Riyadh, Jeddah" in one project counts as two.
+function pvDistinctLocations(){
+  const set = new Set();
+  pvNames().forEach(n=>{ String(pvMeta(n).location||'').split(/[,،;؛\/&|\n]+/).forEach(x=>{ const v = pvNorm(x); if(v) set.add(v); }); });
+  return set.size;
+}
+function pvDistinctVenues(){
+  const set = new Set();
+  pvNames().forEach(n=>{ const v = pvNorm(pvMeta(n).venue); if(v) set.add(v); });
+  return set.size;
+}
 function pvAllNames(){
   const set = new Set();
   PROJECTS.forEach(p=>{ if(p.name) set.add(p.name); });
@@ -1745,10 +1760,14 @@ function pvClearFilters(){
   document.getElementById('search').value=""; fProject.value=""; fOwner.value=""; fStatus.value="";
 }
 const PV_W_KEY = "mtEventsTrackerProjectColWidths_v1";
-let PV_W = Object.assign({type:150, project:220, lead:110, date:140, status:130}, (function(){ try{ return JSON.parse(localStorage.getItem(PV_W_KEY)||'{}'); }catch(e){ return {}; } })());
+const PV_COLS_KEY = "mtEventsTrackerProjectCols_v1";
+function loadPvCols(){ try{ return Object.assign({location:true, venue:true}, JSON.parse(localStorage.getItem(PV_COLS_KEY)||'{}')); }catch(e){ return {location:true, venue:true}; } }
+let PV_COLS = loadPvCols();
+function pvShow(k){ return PV_COLS[k] !== false; }
+let PV_W = Object.assign({type:150, project:220, lead:110, date:140, status:130, location:140, venue:160}, (function(){ try{ return JSON.parse(localStorage.getItem(PV_W_KEY)||'{}'); }catch(e){ return {}; } })());
 PV_W.type = Math.max(150, PV_W.type || 150);   // wide enough for "Participation"
-function pvGridCols(){ return `44px ${PV_W.type}px ${PV_W.project}px ${PV_W.lead}px ${PV_W.date}px ${PV_W.status}px minmax(150px,1fr) 118px`; }
-function pvMinWidth(){ return 44 + PV_W.type + PV_W.project + PV_W.lead + PV_W.date + PV_W.status + 150 + 118 + 40 + 24; }
+function pvGridCols(){ return `44px ${PV_W.type}px ${PV_W.project}px ${PV_W.lead}px ${PV_W.date}px ${pvShow('location')?PV_W.location+'px ':''}${pvShow('venue')?PV_W.venue+'px ':''}${PV_W.status}px minmax(150px,1fr) 118px`; }
+function pvMinWidth(){ return 44 + PV_W.type + PV_W.project + PV_W.lead + PV_W.date + (pvShow('location')?PV_W.location:0) + (pvShow('venue')?PV_W.venue:0) + PV_W.status + 150 + 118 + 40 + 24 + 10; }
 document.getElementById('projectsView').addEventListener('mousedown', e=>{
   const rs = e.target.closest('.pv-rs[data-w]');
   const cr = e.target.closest('.col-resizer[data-pvcol]');
@@ -1859,7 +1878,7 @@ function renderProjectsView(list){
         <option value="overdue"${pvSort==='overdue'?' selected':''}>Most overdue first</option>
       </select></label>
     @@BULK@@<span class="pv-key"><span class="cal-k" style="background:#86efac"></span>Completed <span class="cal-k" style="background:#fca5a5;margin-left:8px"></span>Overdue <span class="cal-k" style="background:#d1d5db;margin-left:8px"></span>Other</span></div>
-    <div class="pv-inner" style="min-width:${pvMinWidth()}px"><div class="pv-colhead"><span class="pv-sel"><input type="checkbox" id="pvAll" title="Select all projects shown"@@ALL@@></span><span class="pv-hc">Type of event<i class="pv-rs" data-w="type" title="Drag to resize"></i></span><span class="pv-hc">Project<i class="pv-rs" data-w="project" title="Drag to resize"></i></span><span class="pv-hc">Lead<i class="pv-rs" data-w="lead" title="Drag to resize"></i></span><span class="pv-hc">Event date<i class="pv-rs" data-w="date" title="Drag to resize"></i></span><span class="pv-hc">Status<i class="pv-rs" data-w="status" title="Drag to resize"></i></span><span>Progress</span><span></span></div>`;
+    <div class="pv-inner" style="min-width:${pvMinWidth()}px"><div class="pv-colhead"><span class="pv-sel"><input type="checkbox" id="pvAll" title="Select all projects shown"@@ALL@@></span><span class="pv-hc">Type of event<i class="pv-rs" data-w="type" title="Drag to resize"></i></span><span class="pv-hc">Project<i class="pv-rs" data-w="project" title="Drag to resize"></i></span><span class="pv-hc">Lead<i class="pv-rs" data-w="lead" title="Drag to resize"></i></span><span class="pv-hc">Event date<i class="pv-rs" data-w="date" title="Drag to resize"></i></span>${pvShow('location')?'<span class="pv-hc">Location<i class="pv-rs" data-w="location" title="Drag to resize"></i></span>':''}${pvShow('venue')?'<span class="pv-hc">Venue<i class="pv-rs" data-w="venue" title="Drag to resize"></i></span>':''}<span class="pv-hc">Status<i class="pv-rs" data-w="status" title="Drag to resize"></i></span><span>Progress</span><span></span></div>`;
   let shown = 0;
   pvVisible = [];
   pvOrder(pvNames()).forEach(name=>{
@@ -1886,6 +1905,7 @@ function renderProjectsView(list){
         <input class="pv-name" dir="auto" value="${en}" data-pn="${en}" data-f="name" title="Rename project">
         <select data-pn="${en}" data-f="lead">${leadOpts}</select>
         <div><input type="date" class="${!m.date && pvDate(name) ? 'pv-derived' : ''}" value="${escapeHtml(m.date || pvDate(name) || '')}" data-pn="${en}" data-f="date"></div>
+        ${pvShow('location')?`<div><input type="text" dir="auto" placeholder="Location" value="${escapeHtml(m.location||'')}" data-pn="${en}" data-f="location" title="City"></div>`:''}${pvShow('venue')?`<div><input type="text" dir="auto" placeholder="Venue" value="${escapeHtml(m.venue||'')}" data-pn="${en}" data-f="venue" title="Venue"></div>`:''}
         <div><select data-pn="${en}" data-f="status" class="${m.status?'':'pv-derived'}" title="Project status (optional)"><option value=""></option>${[...new Set([...(m.status && !(LISTS.Status||[]).includes(m.status) ? [m.status] : []), ...(LISTS.Status||[])])].map(s=>`<option value="${escapeHtml(s)}"${s===m.status?' selected':''}>${escapeHtml(s)}</option>`).join("")}</select></div>
         <div><div class="pv-bar"><span style="width:${n?done/n*100:0}%;background:#86efac"></span><span style="width:${n?over/n*100:0}%;background:#fca5a5"></span></div><div class="pv-cap">${done}/${n} completed${over?` · ${over} overdue`:''}</div></div>
         <div class="pv-acts"><button type="button" class="pv-hide" data-pn="${en}" title="${m.hidden?'Show this project again':'Hide this project (you can show it again from Actions → Show Hidden Rows)'}">${m.hidden?'Unhide':'Hide'}</button><button type="button" class="pv-del" data-pn="${en}" title="Delete this project and all its tasks">Delete</button></div>
@@ -2100,6 +2120,26 @@ document.getElementById('kanbanItemBtn').addEventListener('click', ()=>{
   document.getElementById('statPop').hidden = true;
   document.getElementById('statMenuBtn').setAttribute('aria-expanded','false');
 });
+
+// ---------- PROJECT COLUMNS (Location / Venue) show-hide, shared with the team ----------
+(function(){
+  const pop = document.getElementById('statPop'), box = document.getElementById('pvColsBox');
+  function mark(){ box.querySelectorAll('[data-pvc]').forEach(cb=>{ cb.checked = pvShow(cb.dataset.pvc); }); }
+  pop.addEventListener('click', e=>{
+    if(e.target.closest('#pvColsItemBtn')){
+      box.hidden = !box.hidden;
+      document.querySelector('#pvColsItemBtn .stat-arrow').innerHTML = box.hidden ? '&#9656;' : '&#9662;';
+      mark();
+    }
+  });
+  pop.addEventListener('change', e=>{
+    const k = e.target.dataset && e.target.dataset.pvc; if(!k) return;
+    PV_COLS[k] = e.target.checked;
+    try{ localStorage.setItem(PV_COLS_KEY, JSON.stringify(PV_COLS)); }catch(_){}
+    renderProjectsView(calLastProjects());
+  });
+  mark();
+})();
 
 // ---------- THEME (per device) ----------
 (function(){
@@ -2615,7 +2655,7 @@ async function syncPoll(initial){
 
 // ---------- SHARED VIEW SETTINGS (which stat cards show, their order and size, workload panel, column widths, sort...) ----------
 // Everything the team sees is now the same: these settings are pushed as one "ui" row and applied on every device.
-const UI_KEYS = [STAT_LAYOUT_KEY, WORKLOAD_SHOWN_KEY, WORKLOAD_COLLAPSED_KEY, UPCOMING_COLLAPSED_KEY, COL_WIDTHS_KEY, PV_W_KEY, PV_SORT_KEY];
+const UI_KEYS = [STAT_LAYOUT_KEY, WORKLOAD_SHOWN_KEY, WORKLOAD_COLLAPSED_KEY, UPCOMING_COLLAPSED_KEY, COL_WIDTHS_KEY, PV_W_KEY, PV_SORT_KEY, PV_COLS_KEY];
 let uiApplying = false;
 function uiSnapshot(){
   const o = {};
@@ -2640,6 +2680,7 @@ function applyRemoteUi(o){
     workloadShown = localStorage.getItem(WORKLOAD_SHOWN_KEY) === '1';
     try{ Object.assign(PV_W, JSON.parse(localStorage.getItem(PV_W_KEY) || '{}')); PV_W.type = Math.max(150, PV_W.type || 150); }catch(e){}
     pvSort = localStorage.getItem(PV_SORT_KEY) || 'date-asc';
+    PV_COLS = loadPvCols();
     applyWorkloadShown(); applyWorkloadCollapsedState();
   } finally { uiApplying = false; }
 }
