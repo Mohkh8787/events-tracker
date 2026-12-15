@@ -1796,6 +1796,9 @@ function pvOverCount(name){
 }
 // a project is finished when it has tasks and every one of them is Completed or Canceled (at least one Completed)
 function pvIsDone(name){
+  // the project's own Status wins: "Completed" sends it to the Completed tab, any other pick keeps it in Projects
+  const st = pvMeta(name).status;
+  if(st) return st === "Completed";
   const ts = DATA.filter(d=>d.project===name && !d.hidden);
   return ts.length>0 && ts.every(d=>d.statuses.includes("Completed") || d.statuses.includes("Canceled")) && ts.some(d=>d.statuses.includes("Completed"));
 }
