@@ -839,6 +839,7 @@ function renderStats(){
     {key:"Completed", label:"Completed Tasks", num:s.byStatus["Completed"]||0, color:"var(--green)"},
     {key:"__locations", label:"Locations", num:pvDistinctLocations(), color:"var(--accent)"},
     {key:"__venues", label:"Venues", num:pvDistinctVenues(), color:"var(--accent)"},
+    {key:"__cost", label:"Total Cost", num:pvTotalCost().toLocaleString('en-US',{maximumFractionDigits:2}), color:"var(--accent)"},
     {key:"__organized", label:"Organized", num:pvNames().filter(n=>pvMeta(n).type==='Organized').length, color:"var(--accent)"},
     {key:"__participation", label:"Participation", num:pvNames().filter(n=>pvMeta(n).type==='Participation').length, color:"var(--accent)"},
     {key:"__doneprojects", label:"Completed Projects", num:pvNames().filter(pvIsDone).length, color:"var(--green)"},
@@ -876,7 +877,7 @@ function renderStats(){
     el.addEventListener('click', ()=>{
       if(c.key === "__all"){ state.status=""; fStatus.value=""; }
       else if(c.key === "__overdue"){ toggleOverdueFilter(); return; }
-      else if(c.key === "__projects" || c.key === "__organized" || c.key === "__participation" || c.key === "__locations" || c.key === "__venues"){ setView('projects'); return; }
+      else if(c.key === "__projects" || c.key === "__organized" || c.key === "__participation" || c.key === "__locations" || c.key === "__venues" || c.key === "__cost"){ setView('projects'); return; }
       else if(c.key === "__doneprojects"){ setView('completed'); return; }
       else if(c.key === "__week" || c.key === "__unassigned"){ return; }
       else { state.status = (state.status===c.key) ? "" : c.key; fStatus.value = state.status; }
@@ -1750,6 +1751,18 @@ function pvDistinctVenues(){
   const set = new Set();
   pvNames().forEach(n=>{ const v = pvNorm(pvMeta(n).venue); if(v) set.add(v); });
   return set.size;
+}
+function pvCostNum(v){
+  let s = String(v||'');
+  s = s.replace(/[\u0660-\u0669]/g, d=>String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g, d=>String(d.charCodeAt(0)-0x06F0));
+  s = s.replace(/\u066B/g,'.').replace(/[\u066C,\u060C\s]/g,'');
+  const m = s.match(/\d+(?:\.\d+)?/);
+  return m ? parseFloat(m[0]) : 0;
+}
+function pvTotalCost(){
+  let t = 0;
+  pvNames().forEach(n=>{ t += pvCostNum(pvMeta(n).cost); });
+  return Math.round(t*100)/100;
 }
 function pvAllNames(){
   const set = new Set();
