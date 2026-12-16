@@ -238,6 +238,7 @@
   #upcomingPanel.collapsed .caret{transform:rotate(-90deg);}
   .upcoming-item{display:flex;align-items:center;gap:12px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px;border-radius:8px;}
   .upcoming-item:last-child{border-bottom:none;}
+  .up-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:700;}
   .upcoming-item:hover{background:var(--accent-soft);}
   .up-due{flex:0 0 78px;font-weight:700;font-size:12px;color:var(--amber);}
   .up-due.up-urgent{color:var(--red);}
@@ -1473,21 +1474,42 @@ function renderUpcoming(){
   const body = document.getElementById('upcomingBody');
   const countEl = document.getElementById('upcomingCount');
   const end = addDays(TODAY, 5);
-  const items = DATA
+  const tasks = DATA
     .filter(d=>!d.hidden && d.due && /^\d{4}-\d{2}-\d{2}$/.test(d.due))
     .filter(d=>!d.statuses.includes("Completed") && !d.statuses.includes("Canceled"))
     .filter(d=>d.due >= TODAY && d.due <= end)
-    .sort((a,b)=> a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+    .map(d=>({kind:'task', date:d.due, d}));
+  // projects whose event date is coming up (their own date, or the last task date when none is set)
+  const projs = pvNames()
+    .filter(n=>!pvIsDone(n) && pvMeta(n).status !== "Canceled")
+    .map(n=>({kind:'project', date:pvDate(n), name:n}))
+    .filter(x=>x.date && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.date >= TODAY && x.date <= end);
+  const items = tasks.concat(projs).sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : (a.kind===b.kind ? 0 : a.kind==='project' ? -1 : 1));
 
-  countEl.textContent = items.length ? `${items.length} task${items.length===1?'':'s'}` : "None due soon";
+  const parts = [];
+  if(tasks.length) parts.push(`${tasks.length} task${tasks.length===1?'':'s'}`);
+  if(projs.length) parts.push(`${projs.length} project${projs.length===1?'':'s'}`);
+  countEl.textContent = parts.length ? parts.join(' · ') : "None due soon";
 
   if(items.length===0){
-    body.innerHTML = `<div class="muted" style="padding:10px 4px;font-size:13px;">No tasks due in the next 5 days.</div>`;
+    body.innerHTML = `<div class="muted" style="padding:10px 4px;font-size:13px;">No tasks or projects due in the next 5 days.</div>`;
     return;
   }
-  body.innerHTML = items.map(d=>{
-    const daysOut = Math.round((new Date(d.due+"T00:00:00") - new Date(TODAY+"T00:00:00")) / 86400000);
+  body.innerHTML = items.map(it=>{
+    const daysOut = Math.round((new Date(it.date+"T00:00:00") - new Date(TODAY+"T00:00:00")) / 86400000);
     const dueLabel = daysOut===0 ? "Today" : daysOut===1 ? "Tomorrow" : `In ${daysOut} days`;
+    if(it.kind==='project'){
+      const m = pvMeta(it.name);
+      return `
+      <div class="upcoming-item up-projitem" data-pn="${escapeHtml(it.name)}">
+        <span class="up-due ${daysOut<=1?'up-urgent':''}">${dueLabel}</span>
+        <span class="up-proj" dir="auto">${escapeHtml(it.name)}</span>
+        <span class="up-task"><span class="up-tag">Project</span></span>
+        <span class="up-owners" dir="auto">${m.lead ? ownerChips({owners:[m.lead]}) : ''}</span>
+        <span class="up-status">${m.status ? statusBadges({statuses:[m.status]}) : ''}</span>
+      </div>`;
+    }
+    const d = it.d;
     return `
       <div class="upcoming-item" data-id="${d.id}">
         <span class="up-due ${daysOut<=1?'up-urgent':''}">${dueLabel}</span>
@@ -1502,21 +1524,10 @@ function renderUpcoming(){
 document.getElementById('upcomingBody').addEventListener('click', e=>{
   const item = e.target.closest('.upcoming-item');
   if(!item) return;
-  const id = Number(item.dataset.id);
-  const tk = DATA.find(x=>x.id===id); if(tk) pvOpen.add(tk.project);
-  state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false; state.sortKey=null;
-  document.getElementById('search').value=""; fProject.value=""; fOwner.value=""; fStatus.value="";
-  document.querySelectorAll('#dataTable thead th').forEach(t=>t.classList.remove('sorted','sorted-asc'));
-  setView('table');
-  setTimeout(()=>{
-    const row = document.querySelector(`tr[data-id="${id}"]`);
-    if(row){
-      row.scrollIntoView({behavior:'smooth', block:'center'});
-      row.classList.add('flash-highlight');
-      setTimeout(()=>row.classList.remove('flash-highlight'), 1500);
-    }
-  }, 60);
+  if(item.dataset.pn){ jumpToProject(item.dataset.pn); return; }
+  jumpToTask(Number(item.dataset.id));
 });
+
 
 // ---------- WORKLOAD BY OWNER — open tasks per person, overdue shown in red; click a row to filter ----------
 const WORKLOAD_COLLAPSED_KEY = "mtEventsTrackerWorkloadCollapsed_v1";
