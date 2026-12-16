@@ -839,6 +839,8 @@ function renderStats(){
     {key:"Completed", label:"Completed Tasks", num:s.byStatus["Completed"]||0, color:"var(--green)"},
     {key:"__locations", label:"Locations", num:pvDistinctLocations(), color:"var(--accent)"},
     {key:"__venues", label:"Venues", num:pvDistinctVenues(), color:"var(--accent)"},
+    {key:"__planned", label:"Planned", num:pvNames().filter(n=>pvMeta(n).planned==='Planned').length, color:"var(--green)"},
+    {key:"__notplanned", label:"Not Planned", num:pvNames().filter(n=>pvMeta(n).planned==='Not planned').length, color:"var(--amber)"},
     {key:"__cost", label:"Total Cost", num:pvTotalCost().toLocaleString('en-US',{maximumFractionDigits:2}), color:"var(--accent)"},
     {key:"__organized", label:"Organized", num:pvNames().filter(n=>pvMeta(n).type==='Organized').length, color:"var(--accent)"},
     {key:"__participation", label:"Participation", num:pvNames().filter(n=>pvMeta(n).type==='Participation').length, color:"var(--accent)"},
@@ -877,7 +879,7 @@ function renderStats(){
     el.addEventListener('click', ()=>{
       if(c.key === "__all"){ state.status=""; fStatus.value=""; }
       else if(c.key === "__overdue"){ toggleOverdueFilter(); return; }
-      else if(c.key === "__projects" || c.key === "__organized" || c.key === "__participation" || c.key === "__locations" || c.key === "__venues" || c.key === "__cost"){ setView('projects'); return; }
+      else if(c.key === "__projects" || c.key === "__organized" || c.key === "__participation" || c.key === "__locations" || c.key === "__venues" || c.key === "__cost" || c.key === "__planned" || c.key === "__notplanned"){ setView('projects'); return; }
       else if(c.key === "__doneprojects"){ setView('completed'); return; }
       else if(c.key === "__week" || c.key === "__unassigned"){ return; }
       else { state.status = (state.status===c.key) ? "" : c.key; fStatus.value = state.status; }
