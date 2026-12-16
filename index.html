@@ -1744,14 +1744,15 @@ function persistProjects(){
 const pvOpen = new Set();
 function pvNorm(s){ return String(s||'').toLowerCase().replace(/\s+/g,' ').trim(); }
 // Locations: every distinct city counts once, no matter how many projects use it. "Riyadh, Jeddah" in one project counts as two.
+function pvIsTBC(v){ return /^t\.?\s*b\.?\s*c\.?$/i.test(String(v||'').trim()); }
 function pvDistinctLocations(){
   const set = new Set();
-  pvNames().forEach(n=>{ String(pvMeta(n).location||'').split(/[,،;؛\/&|\n]+/).forEach(x=>{ const v = pvNorm(x); if(v) set.add(v); }); });
+  pvNames().forEach(n=>{ String(pvMeta(n).location||'').split(/[,،;؛\/&|\n]+/).forEach(x=>{ const v = pvNorm(x); if(v && !pvIsTBC(v)) set.add(v); }); });
   return set.size;
 }
 function pvDistinctVenues(){
   const set = new Set();
-  pvNames().forEach(n=>{ const v = pvNorm(pvMeta(n).venue); if(v) set.add(v); });
+  pvNames().forEach(n=>{ const v = pvNorm(pvMeta(n).venue); if(v && !pvIsTBC(v)) set.add(v); });
   return set.size;
 }
 function pvCostNum(v){
