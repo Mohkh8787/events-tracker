@@ -274,6 +274,37 @@
   .wl-legend{font-size:11.5px;color:var(--sub);margin-top:8px;}
 
   /* Calendar view */
+  .pr-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;}
+  .pr-top select, .pr-form select, .pr-form input{height:32px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;font-family:inherit;font-size:13px;}
+  .pr-month{font-weight:700;font-size:16px;min-width:140px;text-align:center;}
+  .pr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;}
+  .pr-stat{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);}
+  .pr-stat b{display:block;font-size:22px;font-weight:700;}
+  .pr-stat span{font-size:12px;color:var(--sub);}
+  .pr-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+  .pr-dow{font-size:11px;color:var(--sub);text-align:center;padding:4px 0;}
+  .pr-cell{min-height:84px;border:1px solid var(--line);border-radius:8px;padding:4px;cursor:pointer;background:var(--panel);overflow:hidden;}
+  .pr-cell.we{background:var(--bg);}
+  .pr-cell.today{box-shadow:inset 0 0 0 1.5px var(--ink);}
+  .pr-cell.sel{outline:2px solid var(--accent);outline-offset:-2px;}
+  .pr-n{font-size:11px;color:var(--sub);margin:0 0 2px 2px;}
+  .pr-chip{font-size:11px;line-height:1.3;padding:1px 5px;border-radius:4px;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pr-t-off{background:var(--blue-soft);color:var(--blue);}
+  .pr-t-sick{background:var(--red-soft);color:var(--red);}
+  .pr-t-rem{background:var(--green-soft);color:var(--green);}
+  .pr-more{font-size:11px;color:var(--sub);padding-left:4px;}
+  .pr-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--sub);margin:10px 0;}
+  .pr-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;}
+  .pr-det{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px;background:var(--panel);}
+  .pr-dett{font-weight:700;margin-bottom:6px;}
+  .pr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);}
+  .pr-row:last-child{border-bottom:0;}
+  .pr-row .pr-r{display:flex;align-items:center;gap:8px;}
+  .pr-rm{border:1px solid var(--line);background:transparent;color:var(--red);border-radius:6px;padding:2px 10px;font-size:12px;cursor:pointer;font-family:inherit;}
+  .pr-rm:hover{background:var(--red-soft);}
+  .pr-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;}
+  .pr-form label{display:block;font-size:11px;color:var(--sub);margin-bottom:2px;}
+  .pr-err{font-size:12px;color:var(--red);margin-top:6px;min-height:16px;}
   .cal-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
   .cal-top .cal-title{font-weight:700;font-size:16px;min-width:150px;}
   .cal-top .cal-key{margin-inline-start:auto;font-size:12px;color:var(--sub);display:flex;gap:12px;flex-wrap:wrap;}
@@ -509,6 +540,7 @@
         <button data-view="projects" class="active">Projects</button>
         <button data-view="completed">Completed</button>
         <button data-view="calendar">Calendar</button>
+        <button data-view="presence">Presence</button>
       </div>
     </div>
     <div class="count-line" id="countLine" style="display:none"></div>
@@ -546,6 +578,8 @@
   <div class="panel" id="projectView" style="display:none;"></div>
 
   <div class="panel" id="calendarView" style="display:none;"></div>
+
+  <div class="panel" id="presenceView" style="display:none;"></div>
 
   <div class="panel" id="projectsView" style="display:none;"></div>
 
@@ -2103,11 +2137,13 @@ function applyFilters(){
   document.getElementById('projectView').style.display = state.view==='project' ? '' : 'none';
   document.getElementById('kanbanView').style.display = state.view==='kanban' ? '' : 'none';
   document.getElementById('calendarView').style.display = state.view==='calendar' ? '' : 'none';
+  document.getElementById('presenceView').style.display = state.view==='presence' ? '' : 'none';
   document.getElementById('projectsView').style.display = (state.view==='projects' || state.view==='completed') ? '' : 'none';
 
   if(state.view==='table') renderTable(list);
   else if(state.view==='project') renderProjectView(list);
   else if(state.view==='calendar') renderCalendar(list);
+  else if(state.view==='presence') renderPresence();
   else if(state.view==='projects' || state.view==='completed') renderProjectsView(list);
   else renderKanban(list);
 
@@ -2602,7 +2638,7 @@ document.getElementById('addColumnBtn').addEventListener('click', ()=>{
 const SB_URL = "https://rwyqaeghdqbghkylzwdq.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ3eXFhZWdoZHFiZ2hreWx6d2RxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0ODYyMDYsImV4cCI6MjEwMzA2MjIwNn0.s2n1YIBil-N9qt72VkCf0OVvlZ2r4xaRX-yUbsOk7n4";
 const SB_HEADERS = { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" };
-const SYNC_KEYS = ["data","columns","lists","title","owner_colors","projects","ui"];
+const SYNC_KEYS = ["data","columns","lists","title","owner_colors","projects","presence","ui"];
 let SYNC_APPLIED_AT = {};
 
 async function sbPush(key, value){
@@ -2652,6 +2688,9 @@ function applyRemoteRow(row){
   } else if(key === 'projects'){
     PROJECTS = Array.isArray(value) ? value : [];
     try{ localStorage.setItem(PROJECTS_KEY, JSON.stringify(PROJECTS)); }catch(e){}
+  } else if(key === 'presence'){
+    PRESENCE = Array.isArray(value) ? value : [];
+    try{ localStorage.setItem(PRESENCE_KEY, JSON.stringify(PRESENCE)); }catch(e){}
   } else if(key === 'owner_colors'){
     OWNER_COLORS = value;
     try{ localStorage.setItem(OWNER_COLORS_KEY, JSON.stringify(OWNER_COLORS)); }catch(e){}
@@ -2666,7 +2705,7 @@ async function syncPoll(initial){
   if(document.querySelector('td.editing')) return false;
   if(document.getElementById('activeModal')) return false;
   const ae = document.activeElement;
-  if(ae && ae.closest && ae.closest('#projectsView') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return false;
+  if(ae && ae.closest && ae.closest('#projectsView, #presenceView') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return false;
   try{
     const res = await fetch(`${SB_URL}/rest/v1/tracker_state?select=key,value,updated_at&key=in.(${SYNC_KEYS.join(',')})`, {headers: SB_HEADERS});
     if(!res.ok) return false;
@@ -2789,6 +2828,132 @@ applyFilters();
   });
   window.__undo = {undo: doUndo, redo: doRedo, depth: ()=>[undo.length, redo.length]};
   buttons();
+})();
+
+
+// ---------- PRESENCE (off days, sick leaves and remote working days) ----------
+const PRESENCE_KEY = "mtEventsTrackerPresence_v1";
+function loadPresence(){
+  try{ const s = localStorage.getItem(PRESENCE_KEY); if(s){ const v = JSON.parse(s); if(Array.isArray(v)) return v; } }catch(e){}
+  return [];
+}
+let PRESENCE = loadPresence();
+function persistPresence(){
+  try{ localStorage.setItem(PRESENCE_KEY, JSON.stringify(PRESENCE)); }
+  catch(e){ console.warn("Could not save presence", e); }
+}
+const _persistPresence = persistPresence;
+persistPresence = function(){ _persistPresence(); queuePush('presence', PRESENCE); };
+
+const PR_TYPES = {off:"Off day", sick:"Sick leave", rem:"Remote"};
+const PR_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const prState = {y:+TODAY.slice(0,4), m:+TODAY.slice(5,7)-1, sel:TODAY, last:null, built:false};
+function prIso(y,m,d){ return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"); }
+function prId(){ return "pr"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function prPeople(){
+  const s = new Set((LISTS.Owner||[]).filter(o=>o && o!=="Unassigned"));
+  PRESENCE.forEach(e=>{ if(e.p) s.add(e.p); });
+  return [...s].sort((a,b)=>a.localeCompare(b));
+}
+function prOn(d){
+  const person = (document.getElementById('prPerson')||{}).value || "";
+  const type = (document.getElementById('prType')||{}).value || "";
+  return PRESENCE.filter(e=>e.a<=d && d<=e.b && (!person || e.p===person) && (!type || e.t===type));
+}
+function prShell(){
+  const opts = Object.keys(PR_TYPES).map(k=>`<option value="${k}">${PR_TYPES[k]}</option>`).join("");
+  document.getElementById('presenceView').innerHTML = `
+    <div class="pr-top">
+      <button type="button" class="clearBtn" id="prPrev" aria-label="Previous month">&#8249;</button>
+      <div class="pr-month" id="prMonth"></div>
+      <button type="button" class="clearBtn" id="prNext" aria-label="Next month">&#8250;</button>
+      <button type="button" class="clearBtn" id="prToday">Today</button>
+      <select id="prPerson" aria-label="Filter by person"></select>
+      <select id="prType" aria-label="Filter by type"><option value="">All types</option>${opts}</select>
+    </div>
+    <div class="pr-stats">
+      <div class="pr-stat"><b id="prSOff">0</b><span>Off days this month</span></div>
+      <div class="pr-stat"><b id="prSSick">0</b><span>Sick days this month</span></div>
+      <div class="pr-stat"><b id="prSRem">0</b><span>Remote days this month</span></div>
+    </div>
+    <div class="pr-grid" id="prGrid"></div>
+    <div class="pr-leg">
+      <span><i class="pr-t-off"></i>Off day</span><span><i class="pr-t-sick"></i>Sick leave</span><span><i class="pr-t-rem"></i>Remote</span>
+    </div>
+    <div class="pr-det"><div class="pr-dett" id="prDetTitle"></div><div id="prDet"></div></div>
+    <div class="pr-form">
+      <div><label for="prFP">Person</label><select id="prFP"></select></div>
+      <div><label for="prFT">Type</label><select id="prFT">${opts}</select></div>
+      <div><label for="prFA">From</label><input type="date" id="prFA" value="${TODAY}"></div>
+      <div><label for="prFB">To</label><input type="date" id="prFB" value="${TODAY}"></div>
+      <button type="button" class="clearBtn" id="prAdd">Add entry</button>
+      <button type="button" class="clearBtn" id="prUndo" disabled>Undo remove</button>
+    </div>
+    <div class="pr-err" id="prErr"></div>`;
+  prState.built = true;
+}
+function renderPresence(){
+  if(!prState.built) prShell();
+  const $ = id=>document.getElementById(id);
+  const people = prPeople();
+  [['prPerson',true],['prFP',false]].forEach(([id,all])=>{
+    const sel = $(id), cur = sel.value;
+    sel.innerHTML = (all?'<option value="">Everyone</option>':'') + people.map(p=>`<option>${escapeHtml(p)}</option>`).join("");
+    if([...sel.options].some(o=>o.value===cur)) sel.value = cur;
+  });
+  $('prMonth').textContent = PR_MONTHS[prState.m] + " " + prState.y;
+  const y = prState.y, m = prState.m;
+  const first = new Date(Date.UTC(y,m,1)).getUTCDay(), dim = new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  const cnt = {off:0, sick:0, rem:0};
+  let html = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(n=>`<div class="pr-dow">${n}</div>`).join("");
+  for(let i=0;i<first;i++) html += '<div></div>';
+  for(let d=1; d<=dim; d++){
+    const ds = prIso(y,m,d), dow = new Date(Date.UTC(y,m,d)).getUTCDay(), we = (dow===5 || dow===6), list = prOn(ds);
+    if(!we) list.forEach(e=>{ if(cnt[e.t] !== undefined) cnt[e.t]++; });
+    let chips = list.slice(0,2).map(e=>`<div class="pr-chip pr-t-${e.t}">${escapeHtml(e.p)}</div>`).join("");
+    if(list.length > 2) chips += `<div class="pr-more">+${list.length-2} more</div>`;
+    html += `<div class="pr-cell${we?' we':''}${ds===TODAY?' today':''}${ds===prState.sel?' sel':''}" data-d="${ds}"><div class="pr-n">${d}</div>${chips}</div>`;
+  }
+  $('prGrid').innerHTML = html;
+  $('prSOff').textContent = cnt.off; $('prSSick').textContent = cnt.sick; $('prSRem').textContent = cnt.rem;
+  $('prUndo').disabled = !prState.last;
+  const dt = new Date(prState.sel+"T00:00:00Z"), day = prOn(prState.sel);
+  $('prDetTitle').textContent = dt.getUTCDate()+" "+PR_MONTHS[dt.getUTCMonth()]+" "+dt.getUTCFullYear()+(prState.sel===TODAY?" (today)":"");
+  $('prDet').innerHTML = day.length ? day.map(e=>{
+    const rng = e.a!==e.b ? ` · ${e.a.slice(5)} to ${e.b.slice(5)}` : "";
+    return `<div class="pr-row"><span>${escapeHtml(e.p)}</span><span class="pr-r"><span class="pr-chip pr-t-${e.t}" style="margin:0">${PR_TYPES[e.t]||escapeHtml(e.t)}${rng}</span><button type="button" class="pr-rm" data-id="${escapeHtml(e.id)}" aria-label="Remove entry">Remove</button></span></div>`;
+  }).join("") : '<div class="cal-empty" style="padding:6px 0;text-align:left">Everyone is in the office.</div>';
+}
+(function wirePresence(){
+  const host = document.getElementById('presenceView');
+  const $ = id=>document.getElementById(id);
+  host.addEventListener('click', e=>{
+    const rm = e.target.closest('.pr-rm');
+    if(rm){
+      const i = PRESENCE.findIndex(x=>String(x.id)===rm.dataset.id);
+      if(i >= 0){ prState.last = PRESENCE.splice(i,1)[0]; persistPresence(); $('prErr').textContent = ""; renderPresence(); }
+      return;
+    }
+    const cell = e.target.closest('.pr-cell');
+    if(cell){ prState.sel = cell.dataset.d; renderPresence(); return; }
+    const btn = e.target.closest('button'); if(!btn) return;
+    if(btn.id === 'prPrev'){ prState.m--; if(prState.m < 0){ prState.m = 11; prState.y--; } renderPresence(); }
+    else if(btn.id === 'prNext'){ prState.m++; if(prState.m > 11){ prState.m = 0; prState.y++; } renderPresence(); }
+    else if(btn.id === 'prToday'){ prState.y = +TODAY.slice(0,4); prState.m = +TODAY.slice(5,7)-1; prState.sel = TODAY; renderPresence(); }
+    else if(btn.id === 'prUndo'){ if(prState.last){ PRESENCE.push(prState.last); prState.last = null; persistPresence(); renderPresence(); } }
+    else if(btn.id === 'prAdd'){
+      const err = $('prErr'), person = $('prFP').value, a = $('prFA').value, b = $('prFB').value || a;
+      if(!person){ err.textContent = "Pick a person first"; return; }
+      if(!a){ err.textContent = "Pick a start date first"; return; }
+      if(b < a){ err.textContent = "The end date can't be before the start date"; return; }
+      PRESENCE.push({id: prId(), p: person, t: $('prFT').value, a: a, b: b});
+      persistPresence();
+      prState.y = +a.slice(0,4); prState.m = +a.slice(5,7)-1; prState.sel = a; err.textContent = "";
+      renderPresence();
+    }
+  });
+  host.addEventListener('change', e=>{ if(e.target.id === 'prPerson' || e.target.id === 'prType') renderPresence(); });
+  host.addEventListener('input', e=>{ if(e.target.id === 'prFA' || e.target.id === 'prFB' || e.target.id === 'prFP'){ const er = $('prErr'); if(er) er.textContent = ""; } });
 })();
 
 // pull the shared state (if any) right after first paint, then keep polling for live updates
