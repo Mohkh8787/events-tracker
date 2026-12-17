@@ -197,6 +197,7 @@
   .b-followup{background:var(--purple-soft);color:var(--purple);}
   .b-canceled{background:var(--dark-soft);color:var(--dark);}
   .b-approved{background:var(--teal-soft);color:var(--teal);}
+  .b-datetbc{background:rgba(234,88,12,.16);color:#ea580c;}
   .b-none{background:var(--gray-soft);color:var(--sub);}
   .due{font-variant-numeric:tabular-nums;font-size:12.5px;}
   .due.overdue{color:var(--red);font-weight:700;}
@@ -571,11 +572,11 @@ const COLUMNS_KEY = "mtEventsTrackerColumns_v1";
 const COL_WIDTHS_KEY = "mtEventsTrackerColWidths_v1";
 const TITLE_KEY = "mtEventsTrackerTitle_v1";
 
-const STATUS_ORDER = ["Not started","WIP","For approval","Follow up","Stuck","Approved","Completed","Canceled"];
+const STATUS_ORDER = ["Not started","Date TBC","WIP","For approval","Follow up","Stuck","Approved","Completed","Canceled"];
 const STATUS_CLASS = {
   "Completed":"b-completed","WIP":"b-wip","Not started":"b-notstarted","Stuck":"b-stuck",
   "Blocked":"b-blocked","For approval":"b-forapproval","Follow up":"b-followup",
-  "Canceled":"b-canceled","Approved":"b-approved"
+  "Canceled":"b-canceled","Approved":"b-approved","Date TBC":"b-datetbc"
 };
 
 function splitMulti(str){
@@ -2791,9 +2792,32 @@ applyFilters();
 })();
 
 // pull the shared state (if any) right after first paint, then keep polling for live updates
+const DATE_TBC_KEY = "mtEventsDateTBCStatus_v1";
+async function ensureDateTBC(){
+  try{
+    if(localStorage.getItem(DATE_TBC_KEY)) return;
+    const r = await fetch(`${SB_URL}/rest/v1/tracker_state?key=eq.lists&select=value`, {headers: SB_HEADERS});
+    if(!r.ok) return;
+    const rows = await r.json();
+    const val = (rows && rows[0] && rows[0].value) || LISTS;
+    if(!Array.isArray(val.Status)) val.Status = [];
+    if(!val.Status.includes('Date TBC')){
+      const i = val.Status.indexOf('Not started');
+      if(i >= 0) val.Status.splice(i+1, 0, 'Date TBC'); else val.Status.push('Date TBC');
+      LISTS = val;
+      persistLists();
+      fullRerender();
+    } else {
+      LISTS = val;
+      try{ _lsSetItem.call(localStorage, LISTS_KEY, JSON.stringify(LISTS)); }catch(e){}
+    }
+    _lsSetItem.call(localStorage, DATE_TBC_KEY, '1');
+  }catch(e){ console.warn('Date TBC status setup skipped', e); }
+}
 (async function initSync(){
   const gotRemote = await syncPoll(true);
   if(gotRemote) fullRerender();
+  ensureDateTBC();
   setInterval(()=>syncPoll(false), 4000);
 })();
 </script>
